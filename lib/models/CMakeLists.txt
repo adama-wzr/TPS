@@ -6,11 +6,13 @@ add_library(models_lib STATIC)
 
 target_sources(models_lib
     PRIVATE
-    LidDriven.cpp
+        LidDriven.cpp
     PUBLIC
         ImportAll_models.h
         LidDriven.hpp
 )
 
+target_include_directories(models_lib PUBLIC "../core/")
+target_include_directories(models_lib PUBLIC "../utils/")
 target_include_directories(models_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 

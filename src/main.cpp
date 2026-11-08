@@ -12,9 +12,17 @@
 
 
 int main (int argc, char *argv[]) {
-    std::string filename = "testfile.txt";
+    options opts;
+    std::string filename = "general_input.txt";
 
-    parseInputFile(filename);
+    if(parseGeneralInput(filename, &opts) == 1)
+        return 1;
+
+    // call model
+
+    ModelCalls[opts.modelType](&opts);
+
+
 
     return 0;
 }

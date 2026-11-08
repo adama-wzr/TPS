@@ -4,24 +4,11 @@
 #include <iostream>
 #include <fstream>
 #include <string>
+#include <string.h>
 
 #include <ImportAll_core.h>
 
 
-int parseInputFile(std::string path_to_input)
-{
-    // try to read input file
-    std::ifstream myFile(path_to_input);
-
-    if (!myFile)
-    {
-        std::cerr << "Error: Failed to open input file!" << std::endl; 
-        return 1;
-    }
-
-    std::cout << "Hello World!" << std::endl;
-
-    return 0;
-}
+int parseGeneralInput(std::string path_to_input, options *opts);
 
 #endif // !INPUT_PARSE
