@@ -1,8 +1,9 @@
 #include "parseInput.hpp"
 
-int parseGeneralInput(std::string path_to_input, options *opts)
+int parseGeneralInput(options *opts)
 {
-    if (FILE *TEST = fopen(path_to_input.c_str(), "r"))
+    std::string filename = "general_input.txt";
+    if (FILE *TEST = fopen(filename.c_str(), "r"))
     {
         fclose(TEST);
     }
@@ -10,7 +11,7 @@ int parseGeneralInput(std::string path_to_input, options *opts)
         return 1;
     
     // try to read input file
-    std::ifstream myFile(path_to_input);
+    std::ifstream myFile(filename);
     std::string fileText;
     
     // set defaults
@@ -25,7 +26,7 @@ int parseGeneralInput(std::string path_to_input, options *opts)
 
     while(std::getline(myFile, fileText))
     {
-        sscanf(fileText.c_str(), "%s: %lf", tempC, &tempD);
+        sscanf(fileText.c_str(), "%s %lf", tempC, &tempD);
         if (strcmp(tempC, "nD:") == 0)
         {
             opts->nD = (int)tempD;
@@ -63,6 +64,6 @@ int parseGeneralInput(std::string path_to_input, options *opts)
             opts->debug = (int)tempD;
         }
     }
-
+    
     return 0;
 }

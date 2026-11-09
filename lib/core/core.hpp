@@ -22,11 +22,9 @@ typedef struct
     // as entered by user
     float density;
     float viscosity;
-    
+    float U_wall;
     // Other
     float Re;
-    float U_wall;
-
 }matProp_Simple;
 
 

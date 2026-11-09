@@ -9,6 +9,6 @@
 #include <ImportAll_core.h>
 
 
-int parseGeneralInput(std::string path_to_input, options *opts);
+int parseGeneralInput(options *opts);
 
 #endif // !INPUT_PARSE

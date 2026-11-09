@@ -13,9 +13,8 @@
 
 int main (int argc, char *argv[]) {
     options opts;
-    std::string filename = "general_input.txt";
 
-    if(parseGeneralInput(filename, &opts) == 1)
+    if(parseGeneralInput(&opts) == 1)
         return 1;
 
     // call model

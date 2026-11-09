@@ -4,5 +4,6 @@ nD: 2
 mesh: 0
 nX: 100
 nY: 100
+nThreads: 12
 verbose: 1
 debug: 1
