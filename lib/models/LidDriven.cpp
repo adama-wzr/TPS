@@ -170,14 +170,105 @@ int checkLid(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
 
     return 0;
 }
+/*
+ *
+ *
+ *  Solve
+ *
+ *
+ * */
+
+
+
+
+/*
+ *
+ *
+ *  Discretizations
+ *
+ *
+ *
+ * */
+
+void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matinfo, float *u, float *v,
+        float *p,float *coeffu, float *coeffv, float *rhs_u, float *rhs_v)
+{
+    int row, col;
+    float fw, fe, fs, fn, dw, de, ds,dn;
+    for (int index = 0; index < mesh->nElements; index++)
+    {
+        row = index / mesh->nX;
+        col = index - row * mesh->nX;
+
+
+
+    }
+    return;
+}
+
+
+
+
 
 int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
 {
     /*
         Lid-Driven 2D simulation
-    */
+        */
 
-    printf("Here!\n");
+    // Step 1: Declare + Initialize pressure and velocity arrays
+
+    float *u = (float *)malloc(sizeof(float) * mesh->nElements);
+    float *v = (float *)malloc(sizeof(float) * mesh->nElements);
+    float *P = (float *)malloc(sizeof(float) * mesh->nElements);
+
+    float *Pprime = (float *)malloc(sizeof(float) * mesh->nElements);
+
+    float *uc = (float *)malloc(sizeof(float) * mesh->nElements); 
+    float *vc = (float *)malloc(sizeof(float) * mesh->nElements);
+    float *Pc = (float *)malloc(sizeof(float) * mesh->nElements);
+
+    float *CoeffU = (float *)malloc(sizeof(float) * mesh->nElements * 5);
+    float *CoeffV = (float *)malloc(sizeof(float) * mesh->nElements * 5);
+    float *CoeffP = (float *)malloc(sizeof(float) * mesh->nElements * 5);
+
+    float *RHS_U = (float *)malloc(sizeof(float) * mesh->nElements);
+    float *RHS_V = (float *)malloc(sizeof(float) * mesh->nElements);
+    float *RHS_P = (float *)malloc(sizeof(float) * mesh->nElements);
+
+    memset(u, 0, sizeof(float) * mesh->nElements);
+    memset(v, 0, sizeof(float) * mesh->nElements);
+    memset(P, 0, sizeof(float) * mesh->nElements);
+
+    memset(P, 0, sizeof(float) * mesh->nElements);
+
+    memset(uc, 0, sizeof(float) * mesh->nElements);
+    memset(vc, 0, sizeof(float) * mesh->nElements);
+    memset(Pc, 0, sizeof(float) * mesh->nElements);
+
+    memset(CoeffU, 0, sizeof(float) * 5 * mesh->nElements);
+    memset(CoeffV, 0, sizeof(float) * 5 * mesh->nElements);
+    memset(CoeffP, 0, sizeof(float) * 5 * mesh->nElements);
+
+    memset(RHS_U, 0, sizeof(float) * mesh->nElements);
+    memset(RHS_V, 0, sizeof(float) * mesh->nElements);
+    memset(RHS_P, 0, sizeof(float) * mesh->nElements);
+
+    float convergence = 1.0;
+    long int iterations = 0;
+
+    while(convergence > mesh->conv && iterations < mesh->maxIter)
+    {
+        // semi-implicitly update the velocities
+        DiscretizeVelocity(mesh, matinfo, u, v, p, coeffu, coeffv, rhs_u, rhs_v);
+
+        SolveU();
+        SolveV();
+
+        // Pressure Correction Equation
+
+        // Explicit Pressure and velocity corrections
+    }
 
     return 0;
 }
@@ -210,7 +301,17 @@ int LidDriven(options *opts)
     }
 
     // should be all set, call the appropriate model
-    
+
+    if (opts->nD == 2)
+    {
+        LidDriven2D(opts, &matInfo, &mesh);
+    }
+    else if (opts->nD == 3)
+    {
+        printf("Lid3D not implemented yet!\n");
+        return 1;
+    }
+
     return 0;
 }
 
