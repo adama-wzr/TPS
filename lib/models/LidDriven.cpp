@@ -220,11 +220,11 @@ void pGS_2D(meshInfo *mesh, float *CoeffU, float *RHS_U, float *uc)
             }
             if(j == 3)
             {
-                sigma += CoeffU[i*5 + j] * uc[i + mesh->nY];
+                sigma += CoeffU[i*5 + j] * uc[i + mesh->nX];
             }
             else if(j == 4)
             {
-                sigma += CoeffU[i*5 + j] * uc[i - mesh->nY];
+                sigma += CoeffU[i*5 + j] * uc[i - mesh->nX];
             }
 
             uc[i] = 1/CoeffU[i*5 + 0]*(RHS_U[i] - sigma);
@@ -266,7 +266,7 @@ void SolveU(options *opts, meshInfo *mesh, float *uc, float *vc, float *coeffu, 
             {
                 if(uc[i] == 0)
                     continue;
-                sum += std::fabs((uc[i] - oldU[i]/uc[i]));
+                sum += std::fabs((uc[i] - oldU[i])/uc[i]);
             }
 
             conv = sum/(float)mesh->nElements;
@@ -334,30 +334,30 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
         {
             // West is a wall
             fw = 0;
-            dw = matInfo->viscosity*(2*mesh->dy);
+            dw = matInfo->viscosity*(2*mesh->dy)/mesh->dx;
             // East Exists
             fe = matInfo->density * u[index + 1] * mesh->dy; 
-            de = matInfo->viscosity * mesh->dy;
+            de = matInfo->viscosity * mesh->dy/mesh->dx;
             rhs_u[index] -= p[index + 1] * mesh->dy;
         }
         else if (col == mesh->nX - 1)
         {
             // West exists
             fw = matInfo->density * u[index - 1] * mesh->dy;
-            dw = matInfo->viscosity * mesh->dy;
+            dw = matInfo->viscosity * mesh->dy/mesh->dx;
             // East wall
             fe = 0;
-            de = matInfo->viscosity * (2*mesh->dy);
+            de = matInfo->viscosity * (2*mesh->dy)/mesh->dx;
             rhs_u[index] += p[index - 1] * mesh->dy;
         }
         else
         {
             // West exists
             fw = matInfo->density * u[index - 1] * mesh->dy;
-            dw = matInfo->viscosity * mesh->dy;
+            dw = matInfo->viscosity * mesh->dy/mesh->dx;
             // East Exists
             fe = matInfo->density * u[index + 1] * mesh->dy; 
-            de = matInfo->viscosity * mesh->dy;
+            de = matInfo->viscosity * mesh->dy/mesh->dx;
             rhs_u[index] += (p[index - 1] - p[index + 1]) * mesh->dy;
         }
 
@@ -366,32 +366,32 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
         {
             // no North
             fn = 0;
-            dn = matInfo->viscosity * (mesh->dx * 2);
+            dn = matInfo->viscosity * (mesh->dx * 2)/mesh->dy;
             // South
             fs = matInfo->density * v[index + mesh->nX] * mesh->dx;
-            ds = matInfo->viscosity * mesh->dx;
+            ds = matInfo->viscosity * mesh->dx/mesh->dy;
             // Add lid velocity contribution
-            rhs_u[index] += matInfo->U_wall * matInfo->viscosity * mesh->dy * 2;
+            rhs_u[index] += matInfo->U_wall * matInfo->viscosity * mesh->dy * 2/mesh->dy;
             rhs_v[index] -= p[index - mesh->nX] * mesh->dx;
         }
         else if(row == mesh->nY - 1)
         {
             // North
             fn = matInfo->density * v[index - mesh->nX] * mesh->dx;
-            dn = matInfo->viscosity * mesh->dx;
+            dn = matInfo->viscosity * mesh->dx/mesh->dy;
             // no South
             fs = 0;
-            ds = matInfo->viscosity * 2 * mesh->dx;
+            ds = matInfo->viscosity * 2 * mesh->dx/mesh->dy;
             rhs_v[index] += p[index + mesh->nX] * mesh->dx;
         }
         else
         {
             // North
             fn = matInfo->density * v[index - mesh->nX] * mesh->dx;
-            dn = matInfo->viscosity * mesh->dx;
+            dn = matInfo->viscosity * mesh->dx/mesh->dy;
             // South
             fs = matInfo->density * v[index + mesh->nX] * mesh->dx;
-            ds = matInfo->viscosity * mesh->dx;
+            ds = matInfo->viscosity * mesh->dx/mesh->dy;
             rhs_v[index] += (p[index + mesh->nX] - p[index - mesh->nX]) * mesh->dx;
         }
 
