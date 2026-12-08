@@ -7,7 +7,8 @@
 #include <fstream>
 #include <string>
 #include <string.h>
-
+#include <cmath>
+#include <omp.h>
 
 int LidDriven(options *opts);
 

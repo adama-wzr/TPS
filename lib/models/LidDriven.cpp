@@ -170,6 +170,27 @@ int checkLid(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
 
     return 0;
 }
+
+/*
+ *
+ *  Other/Utils
+ *
+ * */
+
+float findMaxHyb(float x, float y)
+{
+    float max = 0;
+
+    if(x > max)
+        max = x;
+
+    if(y > max)
+        max = y;
+
+    return max;
+}
+
+
 /*
  *
  *
@@ -177,8 +198,89 @@ int checkLid(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
  *
  *
  * */
+void pGS_2D(meshInfo *mesh, float *CoeffU, float *RHS_U, float *uc)
+{
+    float sigma;
+#pragma omp parallel for schedule(auto) private(sigma)
+    for(int i = 0; i < mesh->nElements; i++)
+    {
+        sigma = 0.0;
+        for(int j = 1; j < 5; j++)
+        {
+            if(CoeffU[i*5 + j] == 0)
+                continue;
 
+            if(j == 1)
+            {
+                sigma += CoeffU[i*5 + j] * uc[i - 1];
+            }
+            else if(j == 2)
+            {
+                sigma += CoeffU[i*5 + j] * uc[i + 1];
+            }
+            if(j == 3)
+            {
+                sigma += CoeffU[i*5 + j] * uc[i + mesh->nY];
+            }
+            else if(j == 4)
+            {
+                sigma += CoeffU[i*5 + j] * uc[i - mesh->nY];
+            }
 
+            uc[i] = 1/CoeffU[i*5 + 0]*(RHS_U[i] - sigma);
+
+        }
+    }
+
+    return;
+}
+
+void SolveU(options *opts, meshInfo *mesh, float *uc, float *vc, float *coeffu, float *coeffv, float *RHS_U, float *RHS_V)
+{
+    // Strategy: solve U and then solve V
+    //set num threads
+    omp_set_num_threads(opts->numThreads);
+
+    long int nIter = 0;
+    int iterToCheck = 1000;
+    float conv = 1.0;
+
+    // copy arrays
+    float *oldU = (float *)malloc(sizeof(float) * mesh->nElements);
+    float *oldV = (float *)malloc(sizeof(float) * mesh->nElements);
+
+    memcpy(oldU, uc, sizeof(float) * mesh->nElements);
+    memcpy(oldV, vc, sizeof(float) * mesh->nElements);
+
+    // main loop U
+    while(nIter < mesh->maxIter && conv > mesh->conv)
+    {
+        pGS_2D(mesh, coeffu, RHS_U, uc);
+
+        nIter++;
+
+        if(nIter % iterToCheck == 0)
+        {
+            float sum = 0.0;
+            for (int i = 0; i < mesh->nElements; i++)
+            {
+                if(uc[i] == 0)
+                    continue;
+                sum += std::fabs((uc[i] - oldU[i]/uc[i]));
+            }
+
+            conv = sum/(float)mesh->nElements;
+            memcpy(oldU, uc, sizeof(float) * mesh->nElements);
+
+            printf("Iter = %ld, Conv = %1.3e\n", nIter, conv);
+        }
+    }
+
+    free(oldU);
+    free(oldV);
+
+    return;
+}
 
 
 /*
@@ -190,19 +292,131 @@ int checkLid(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
  *
  * */
 
-void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matinfo, float *u, float *v,
-        float *p,float *coeffu, float *coeffv, float *rhs_u, float *rhs_v)
+void debugDisc(meshInfo *mesh, float *Coeff, float *RHS)
 {
     int row, col;
+    FILE *OUT = fopen("DiscTest.csv","w+");
+    fprintf(OUT, "x,y,P,W,E,S,N,RHS\n");
+    for(int i = 0; i < mesh->nElements; i++)
+    {
+        row = i / mesh->nX;
+        col = i - row * mesh->nX;
+        fprintf(OUT, "%d,%d,%1.3e,%1.3e,%1.3e,%1.3e,%1.3e,%1.3e\n", col, row, Coeff[i*5+0],Coeff[i*5+1],Coeff[i*5+2],Coeff[i*5+3], Coeff[i*5+4],RHS[i]);
+    }
+
+    fclose(OUT);
+}
+
+void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float *v,
+        float *p,float *coeffu, float *coeffv, float *rhs_u, float *rhs_v)
+{
+    /*
+     *  Coeff Matrix Indexes:
+     *
+     *  0: P
+     *  1: W
+     *  2: E
+     *  3: S
+     *  4: N
+     *
+     * */
+
+    int row, col;
     float fw, fe, fs, fn, dw, de, ds,dn;
+    float aw, ae, as, an, ap;
+    float deltaF;
     for (int index = 0; index < mesh->nElements; index++)
     {
         row = index / mesh->nX;
         col = index - row * mesh->nX;
 
+        if(col == 0)
+        {
+            // West is a wall
+            fw = 0;
+            dw = matInfo->viscosity*(2*mesh->dy);
+            // East Exists
+            fe = matInfo->density * u[index + 1] * mesh->dy; 
+            de = matInfo->viscosity * mesh->dy;
+            rhs_u[index] -= p[index + 1] * mesh->dy;
+        }
+        else if (col == mesh->nX - 1)
+        {
+            // West exists
+            fw = matInfo->density * u[index - 1] * mesh->dy;
+            dw = matInfo->viscosity * mesh->dy;
+            // East wall
+            fe = 0;
+            de = matInfo->viscosity * (2*mesh->dy);
+            rhs_u[index] += p[index - 1] * mesh->dy;
+        }
+        else
+        {
+            // West exists
+            fw = matInfo->density * u[index - 1] * mesh->dy;
+            dw = matInfo->viscosity * mesh->dy;
+            // East Exists
+            fe = matInfo->density * u[index + 1] * mesh->dy; 
+            de = matInfo->viscosity * mesh->dy;
+            rhs_u[index] += (p[index - 1] - p[index + 1]) * mesh->dy;
+        }
 
+        // get north-south coefficients
+        if(row == 0)
+        {
+            // no North
+            fn = 0;
+            dn = matInfo->viscosity * (mesh->dx * 2);
+            // South
+            fs = matInfo->density * v[index + mesh->nX] * mesh->dx;
+            ds = matInfo->viscosity * mesh->dx;
+            // Add lid velocity contribution
+            rhs_u[index] += matInfo->U_wall * matInfo->viscosity * mesh->dy * 2;
+            rhs_v[index] -= p[index - mesh->nX] * mesh->dx;
+        }
+        else if(row == mesh->nY - 1)
+        {
+            // North
+            fn = matInfo->density * v[index - mesh->nX] * mesh->dx;
+            dn = matInfo->viscosity * mesh->dx;
+            // no South
+            fs = 0;
+            ds = matInfo->viscosity * 2 * mesh->dx;
+            rhs_v[index] += p[index + mesh->nX] * mesh->dx;
+        }
+        else
+        {
+            // North
+            fn = matInfo->density * v[index - mesh->nX] * mesh->dx;
+            dn = matInfo->viscosity * mesh->dx;
+            // South
+            fs = matInfo->density * v[index + mesh->nX] * mesh->dx;
+            ds = matInfo->viscosity * mesh->dx;
+            rhs_v[index] += (p[index + mesh->nX] - p[index - mesh->nX]) * mesh->dx;
+        }
 
+        // coefficient calculation for disc. matrix
+        ae = findMaxHyb(-fe, de - fe/2);
+        aw = findMaxHyb(fw, dw + fw/2);
+        as = findMaxHyb(fs, ds + fs/2);
+        an = findMaxHyb(-fn, dn - fn/2);
+
+        deltaF = fe-fw+fn-fs;
+
+        // build coefficient matrices
+        coeffu[index*5 + 0] += ae + aw + as + an + deltaF;
+        coeffu[index*5 + 1] -= aw;
+        coeffu[index*5 + 2] -= ae;
+        coeffu[index*5 + 3] -= as;
+        coeffu[index*5 + 4] -= an;
+
+        coeffv[index*5 + 0] += ae + aw + as + an + deltaF;
+        coeffv[index*5 + 1] -= aw;
+        coeffv[index*5 + 2] -= ae;
+        coeffv[index*5 + 3] -= as;
+        coeffv[index*5 + 4] -= an;
     }
+
     return;
 }
 
@@ -260,11 +474,10 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
     while(convergence > mesh->conv && iterations < mesh->maxIter)
     {
         // semi-implicitly update the velocities
-        DiscretizeVelocity(mesh, matinfo, u, v, p, coeffu, coeffv, rhs_u, rhs_v);
-
-        SolveU();
-        SolveV();
-
+        DiscretizeVelocity(mesh, matInfo, u, v, P, CoeffU, CoeffV, RHS_U, RHS_V);
+        debugDisc(mesh, CoeffU, RHS_U);
+        SolveU(opts, mesh, uc, vc, CoeffU, CoeffV, RHS_U, RHS_V);
+        break;
         // Pressure Correction Equation
 
         // Explicit Pressure and velocity corrections
