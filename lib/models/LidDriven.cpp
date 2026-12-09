@@ -252,6 +252,11 @@ void SolveU(options *opts, meshInfo *mesh, float *uc, float *vc, float *coeffu, 
     memcpy(oldU, uc, sizeof(float) * mesh->nElements);
     memcpy(oldV, vc, sizeof(float) * mesh->nElements);
 
+    if(opts->verbose == 1)
+    {
+        printf("Solving U:\n");
+    }
+
     // main loop U
     while(nIter < mesh->maxIter && conv > mesh->conv)
     {
@@ -271,8 +276,39 @@ void SolveU(options *opts, meshInfo *mesh, float *uc, float *vc, float *coeffu, 
 
             conv = sum/(float)mesh->nElements;
             memcpy(oldU, uc, sizeof(float) * mesh->nElements);
+            if(opts->verbose)
+                printf("Iter = %ld, Conv = %1.3e\n", nIter, conv);
+        }
+    }
 
-            printf("Iter = %ld, Conv = %1.3e\n", nIter, conv);
+    nIter = 0;
+    conv = 1.0;
+
+    if(opts->verbose == 1)
+        printf("Solving V:\n");
+
+    // main loop V
+    while(nIter < mesh->maxIter && conv > mesh->conv)
+    {
+        pGS_2D(mesh, coeffv, RHS_V, vc);
+
+        nIter++;
+
+        if(nIter % iterToCheck == 0)
+        {
+            float sum = 0.0;
+            for(int i = 0; i < mesh->nElements; i++)
+            {
+                if(vc[i] == 0)
+                    continue;
+
+                sum += std::fabs((vc[i] - oldV[i])/vc[i]);
+            }
+
+            conv = sum/(float)mesh->nElements;
+            memcpy(oldV, vc, sizeof(float) * mesh->nElements);
+            if(opts->verbose == 1)
+                printf("Iter = %ld, Conv = %1.3e\n", nIter, conv);
         }
     }
 
