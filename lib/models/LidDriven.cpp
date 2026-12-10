@@ -454,6 +454,14 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
     float deltaF;
     for (int index = 0; index < mesh->nElements; index++)
     {
+        // zero everything
+        rhs_u[index] = 0;
+        rhs_v[index] = 0;
+        for(int j = 0; j < 5; j++)
+        {
+            coeffu[index*5 + j] = 0;
+            coeffv[index*5 + j] = 0;
+        }
         row = index / mesh->nX;
         col = index - row * mesh->nX;
 
@@ -499,7 +507,7 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
             ds = matInfo->viscosity * mesh->dx/mesh->dy;
             // Add lid velocity contribution
             rhs_u[index] += matInfo->U_wall * matInfo->viscosity * mesh->dy * 2/mesh->dy;
-            rhs_v[index] -= p[index - mesh->nX] * mesh->dx;
+            rhs_v[index] += p[index + mesh->nX] * mesh->dx;
         }
         else if(row == mesh->nY - 1)
         {
@@ -509,7 +517,7 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
             // no South
             fs = 0;
             ds = matInfo->viscosity * 2 * mesh->dx/mesh->dy;
-            rhs_v[index] += p[index + mesh->nX] * mesh->dx;
+            rhs_v[index] -= p[index - mesh->nX] * mesh->dx;
         }
         else
         {
@@ -542,6 +550,27 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
         coeffv[index*5 + 2] -= ae;
         coeffv[index*5 + 3] -= as;
         coeffv[index*5 + 4] -= an;
+
+        if(col == 0)
+        {
+            coeffu[index*5 + 1] = 0;
+            coeffv[index*5 + 1] = 0;
+        }
+        else if(col == mesh->nX - 1)
+        {
+            coeffu[index*5 + 2] = 0;
+            coeffv[index*5 + 2] = 0;
+        }
+        if(row == 0)
+        {
+            coeffu[index*5 + 4] = 0;
+            coeffv[index*5 + 4] = 0;
+        }
+        else if(row == mesh->nY - 1)
+        {
+            coeffu[index*5 + 3] = 0;
+            coeffv[index*5 + 3] = 0;
+        }
     }
 
     return;
@@ -673,7 +702,7 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // North contribution
             vn = (v[i] + v[i - mesh->nX])/2 + 1/2*(dp_v + dn_v)*(P[i] - P[i-mesh->nX]) - 
                 1/4*dp_v*(P[i+mesh->nX] - P[i-mesh->nX]) - 1/4*dn_v*(P[i] - P[i-mesh->nX]);
-            aN = matInfo->density * mesh->dx*mesh->dx/CoeffU[(i-mesh->nX)*5 + 0];
+            aN = matInfo->density * mesh->dx*mesh->dx/CoeffV[(i-mesh->nX)*5 + 0];
             aP += aN;
             bP += matInfo->density * vn * mesh->dx;
             // South contribution
@@ -691,7 +720,7 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // North contribution
             vn = (v[i] + v[i - mesh->nX])/2 + 1/2*(dp_v + dn_v)*(P[i] - P[i-mesh->nX]) - 
                 1/4*dp_v*(P[i+mesh->nX] - P[i-mesh->nX]) - 1/4*dn_v*(P[i] - P[i-2*mesh->nX]);
-            aN = matInfo->density * mesh->dx * mesh->dx / CoeffU[(i-mesh->nX)*5 + 0];
+            aN = matInfo->density * mesh->dx * mesh->dx / CoeffV[(i-mesh->nX)*5 + 0];
             aP += aN;
             bP += matInfo->density * vn * mesh->dx;
             // South contribution
@@ -708,7 +737,7 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // North contribution
             vn = (v[i] + v[i - mesh->nX])/2 + 1/2*(dp_v + dn_v)*(P[i] - P[i-mesh->nX]) - 
                 1/4*dp_v*(0 - P[i-mesh->nX]) - 1/4*dn_v*(P[i] - P[i-mesh->nX]);
-            aN = matInfo->density * mesh->dx*mesh->dx/CoeffU[(i-mesh->nX)*5 + 0];
+            aN = matInfo->density * mesh->dx*mesh->dx/CoeffV[(i-mesh->nX)*5 + 0];
             aP += aN;
             bP += matInfo->density * vn * mesh->dx;
             // South contribution
@@ -722,7 +751,7 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // North contribution
             vn = (v[i] + v[i - mesh->nX])/2 + 1/2*(dp_v + dn_v)*(P[i] - P[i-mesh->nX]) - 
                 1/4*dp_v*(P[i+mesh->nX] - P[i-mesh->nX]) - 1/4*dn_v*(P[i] - P[i-2*mesh->nX]);
-            aN = matInfo->density * mesh->dx * mesh->dx / CoeffU[(i-mesh->nX)*5 + 0];
+            aN = matInfo->density * mesh->dx * mesh->dx / CoeffV[(i-mesh->nX)*5 + 0];
             aP += aN;
             bP += matInfo->density * vn * mesh->dx;
             // South contribution
@@ -807,8 +836,8 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
     long int iterations = 0;
 
     int row, col;
-
-    while(convergence > mesh->conv && iterations < mesh->maxIter)
+// mesh->maxIter
+    while(convergence > mesh->conv && iterations < 1)
     {
         // semi-implicitly update the velocities
         DiscretizeVelocity(mesh, matInfo, u, v, P, CoeffU, CoeffV, RHS_U, RHS_V);
@@ -844,8 +873,8 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
 
         // re-assign u and v and P
 
-        memcpy(u, uc, mesh->nElements * sizeof(float));
-        memcpy(v, vc, mesh->nElements * sizeof(float));
+        memcpy(uc, u, mesh->nElements * sizeof(float));
+        memcpy(vc, v, mesh->nElements * sizeof(float));
         memcpy(P, Pc, mesh->nElements * sizeof(float));
 
         // iter count and print
