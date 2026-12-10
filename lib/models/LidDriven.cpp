@@ -394,6 +394,46 @@ void debugDisc(meshInfo *mesh, float *Coeff, float *RHS)
     fclose(OUT);
 }
 
+
+void correctUV(meshInfo *mesh, matProp_Simple *matInfo, float *uc, float *u, float *vc, float *v, float *coeffu, float *coeffv, float *P)
+{
+    int row, col;
+    float dp_u, dp_v, dn_v, ds_v, de_u, dw_v;
+    // explicit velocity corrections using the Rhie-Chow interpolation
+    for(int i = 0; i < mesh->nElements; i++)
+    {
+        row = i / mesh->nX;
+        col = i - row * mesh->nX;
+
+        if(col == 0)
+        {
+            u[i] = uc[i] + mesh->dy/(coeffu[i*5 + 0]*2)*(P[i] - P[i+1]);
+        }
+        else if(col == mesh->nX - 1)
+        {
+            u[i] = uc[i] + mesh->dy/(coeffu[i*5 + 0]*2)*(P[i-1] - P[i]);
+        }
+        else
+        {
+            u[i] = uc[i] + mesh->dy/(coeffu[i*5 + 0]*2)*(P[i-1] - P[i+1]);
+        }
+
+        if(row == 0)
+        {
+            v[i] = vc[i] + mesh->dx/(coeffv[i*5 + 0]*2)*(P[i + mesh->nX] - P[i]);
+        }
+        else if(row == mesh->nY - 1)
+        {
+            v[i] = vc[i] + mesh->dx/(coeffv[i*5 + 0]*2)*(P[i] - P[i - mesh->nX]);
+        }
+        else
+        {
+            v[i] = vc[i] + mesh->dx/(coeffv[i*5 + 0]*2)*(P[i+mesh->nX] - P[i - mesh->nX]);
+        }
+    }
+    return;
+}
+
 void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float *v,
         float *p,float *coeffu, float *coeffv, float *rhs_u, float *rhs_v)
 {
@@ -758,16 +798,57 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
     {
         // semi-implicitly update the velocities
         DiscretizeVelocity(mesh, matInfo, u, v, P, CoeffU, CoeffV, RHS_U, RHS_V);
-        debugDisc(mesh, CoeffU, RHS_U);
+        // debugDisc(mesh, CoeffU, RHS_U);
         SolveU(opts, mesh, uc, vc, CoeffU, CoeffV, RHS_U, RHS_V);
         PressureCorrectionEquations(mesh, matInfo, uc, vc, CoeffU, CoeffV, P, CoeffP, RHS_P);
         SolveP(opts, mesh, Pprime, CoeffP, RHS_P);
-        debugDisc(mesh, CoeffP, RHS_P);
-        break;
-        // Pressure Correction Equation
+        // debugDisc(mesh, CoeffP, RHS_P);
+        // Correct U and P explicitly
+        for(int i = 0; i < mesh->nElements; i++)
+        {
+            Pc[i] = P[i] + Pprime[i];
+        }
+        // correct u and v
+        correctUV(mesh, matInfo, uc, u, vc, v, CoeffU, CoeffV, Pprime);
 
-        // Explicit Pressure and velocity corrections
+        // assess convergence
+        float sum = 0.0;
+        for(int i = 0; i < mesh->nElements; i++)
+        {
+            sum += std::fabs(Pc[i]);
+        }
+
+        convergence = sum / mesh->nElements;
+
+        // re-assign u and v and P
+
+        memcpy(u, uc, mesh->nElements * sizeof(float));
+        memcpy(v, vc, mesh->nElements * sizeof(float));
+        memcpy(P, Pc, mesh->nElements * sizeof(float));
+
+        // iter count and print
+        iterations++;
+
+        if(iterations % 100 == 0)
+        {
+            printf("Conv = %1.3e, Iter = %ld\n", convergence, iterations);
+        }
     }
+
+    int col, row;
+
+    FILE *TEST = fopen("testLid400.csv", "w+");
+
+    fprintf(TEST, "x,y,u,v,P,Vmag\n");
+
+    for(int i = 0; i < mesh->nElements; i++)
+    {
+        row = i / mesh->nX;
+        col = i - mesh->nX * row;
+        fprintf(TEST, "%d,%d,%1.3e,%1.3e,%1.3e,%1.3e\n", col, row, u[i], v[i], P[i], std::sqrt(std::pow(u[i],2) + std::pow(v[i],2)));
+    }
+
+    fclose(TEST);
 
     return 0;
 }
