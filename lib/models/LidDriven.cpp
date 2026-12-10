@@ -448,20 +448,19 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
      *
      * */
 
+    // zero coefficient matrices to make sure we are starting fresh
+    memset(coeffu, 0, sizeof(float) * 5 * mesh->nElements);
+    memset(coeffv, 0, sizeof(float) * 5 * mesh->nElements);
+
+    memset(rhs_u, 0, sizeof(float) * mesh->nElements);
+    memset(rhs_u, 0, sizeof(float) * mesh->nElements);
+
     int row, col;
     float fw, fe, fs, fn, dw, de, ds,dn;
     float aw, ae, as, an, ap;
     float deltaF;
     for (int index = 0; index < mesh->nElements; index++)
     {
-        // zero everything
-        rhs_u[index] = 0;
-        rhs_v[index] = 0;
-        for(int j = 0; j < 5; j++)
-        {
-            coeffu[index*5 + j] = 0;
-            coeffv[index*5 + j] = 0;
-        }
         row = index / mesh->nX;
         col = index - row * mesh->nX;
 
@@ -579,6 +578,9 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
 
 void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float *u, float *v, float *CoeffU, float *CoeffV, float *P, float *CoeffP, float *RHS_P)
 {
+    // set things to zero to start fresh
+    memset(CoeffP, 0, sizeof(float) * 5 * mesh->nElements);
+    memset(RHS_P, 0, sizeof(float) * mesh->nElements);
     int row, col;
 
     float dp_u, de_u, dw_u, dp_v, dn_v, ds_v;
@@ -837,13 +839,18 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
 
     int row, col;
 // mesh->maxIter
-    while(convergence > mesh->conv && iterations < 1)
+    while(convergence > mesh->conv && iterations < mesh->maxIter)
     {
         // semi-implicitly update the velocities
         DiscretizeVelocity(mesh, matInfo, u, v, P, CoeffU, CoeffV, RHS_U, RHS_V);
         // debugDisc(mesh, CoeffU, RHS_U);
+        // set velocities to zeros and solve
+        memset(uc, 0, sizeof(float) * mesh->nElements);
+        memset(vc, 0, sizeof(float) * mesh->nElements);
         SolveU(opts, mesh, uc, vc, CoeffU, CoeffV, RHS_U, RHS_V);
+        // implicit pressure correction
         PressureCorrectionEquations(mesh, matInfo, uc, vc, CoeffU, CoeffV, P, CoeffP, RHS_P);
+        memset(Pprime, 0, sizeof(float) * mesh->nElements);
         SolveP(opts, mesh, Pprime, CoeffP, RHS_P);
         // debugDisc(mesh, CoeffP, RHS_P);
         // Correct U and P explicitly
