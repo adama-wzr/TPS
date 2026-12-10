@@ -624,7 +624,7 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             dw_u = mesh->dy / CoeffU[(i-1)*5 + 0];
             // West contribution
             uw = (u[i] + u[i-1])/2 +  1/2*(dw_u + dp_u)*(P[i-1] - P[i]) - 
-                1/4*dw_u*(P[i-2] - P[i]) - 1/4*dp_u *(P[i-1] - P[i+1]);
+                1/4*dw_u*(P[i-2] - P[i]) - 1/4*dp_u *(P[i-1] - P[i]);
             aW = matInfo->density * mesh->dy * mesh->dy / CoeffU[(i-1)*5 + 0];
             aP += aW;
             bP += -matInfo->density * uw * mesh->dy;
@@ -741,6 +741,18 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
         CoeffP[i*5 + 4] = aN;
 
         RHS_P[i] = bP;
+
+        if(row == mesh->nY/2 && col == mesh->nX/2)
+        {
+            // Ref. aP*P = 0
+            CoeffP[i*5 + 0] = 1;
+            CoeffP[i*5 + 1] = 0;
+            CoeffP[i*5 + 2] = 0;
+            CoeffP[i*5 + 3] = 0;
+            CoeffP[i*5 + 4] = 0;
+
+            RHS_P[i] = 0;
+        }
     }
     return;
 }
@@ -794,6 +806,8 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
     float convergence = 1.0;
     long int iterations = 0;
 
+    int row, col;
+
     while(convergence > mesh->conv && iterations < mesh->maxIter)
     {
         // semi-implicitly update the velocities
@@ -806,7 +820,15 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
         // Correct U and P explicitly
         for(int i = 0; i < mesh->nElements; i++)
         {
+            row = i / mesh->nX;
+            col = i - row * mesh->nX;
             Pc[i] = P[i] + Pprime[i];
+            if(row == mesh->nY/2 && col == mesh->nX/2)
+            {
+                Pc[i] = 0;
+                P[i] = 0;
+                Pprime[i] = 0;
+            }
         }
         // correct u and v
         correctUV(mesh, matInfo, uc, u, vc, v, CoeffU, CoeffV, Pprime);
@@ -834,8 +856,6 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
             printf("Conv = %1.3e, Iter = %ld\n", convergence, iterations);
         }
     }
-
-    int col, row;
 
     FILE *TEST = fopen("testLid400.csv", "w+");
 
