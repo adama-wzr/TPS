@@ -607,7 +607,7 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // no contribution from West
             aW = 0;
             // East
-            aE = matInfo->density * mesh->dy * mesh->dy/CoeffU[(i+1)*5 + 0];
+            aE = matInfo->density * mesh->dy * mesh->dy/(CoeffU[(i+1)*5 + 0] + CoeffU[i*5 + 0])/2.0;
             aP += aE;
             ue = (u[i] + u[i+1])/2.0 + 1.0/2.0*(dp_u + de_u)*(P[i] - P[i+1]) - 
                 1.0/4.0*dp_u*(P[i]-P[i+1]) - 1.0/4.0*de_u*(P[i] - P[i+2]);
@@ -619,13 +619,13 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             de_u = mesh->dy / CoeffU[(i+1)*5 + 0];
             dw_u = mesh->dy / CoeffU[(i-1)*5 + 0];
             // West contribution
-            aW = matInfo->density * mesh->dy * mesh->dy / CoeffU[(i-1)*5 + 0];
+            aW = matInfo->density * mesh->dy * mesh->dy / (CoeffU[i*5 + 0] + CoeffU[(i-1)*5 + 0])/2.0;
             aP += aW;
             uw = (u[i] + u[i-1])/2.0 +  1.0/2.0*(dw_u + dp_u)*(P[i-1] - P[i]) - 
                 1.0/4.0*dw_u*(P[i-1] - P[i]) - 1.0/4.0*dp_u *(P[i-1] - P[i+1]);
             bP += -matInfo->density*uw*mesh->dy;
             // East contribution
-            aE = matInfo->density * mesh->dy * mesh->dy / CoeffU[(i+1)*5 + 0];
+            aE = matInfo->density * mesh->dy * mesh->dy / (CoeffU[(i+1)*5 + 0] + CoeffU[i*5 + 0])/2.0;
             aP += aE;
             ue = (u[i] + u[i+1])/2.0 + 1.0/2.0*(de_u + dp_u)*(P[i] - P[i+1]) - 
                 1.0/4.0*dp_u*(P[i-1] - P[i+1]) - 1.0/4.0*de_u*(P[i] - P[i+2]);
@@ -639,11 +639,11 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // West contribution
             uw = (u[i] + u[i-1])/2.0 +  1.0/2.0*(dw_u + dp_u)*(P[i-1] - P[i]) - 
                 1.0/4.0*dw_u*(P[i-2] - P[i]) - 1.0/4.0*dp_u *(P[i-1] - P[i+1]);
-            aW = matInfo->density * mesh->dy * mesh->dy / CoeffU[(i-1)*5 + 0];
+            aW = matInfo->density * mesh->dy * mesh->dy / (CoeffU[i*5 + 0] + CoeffU[(i-1)*5 + 0])/2.0;
             aP += aW;
             bP += -matInfo->density * uw * mesh->dy;
             // East contribution
-            aE = matInfo->density * mesh->dy * mesh->dy / CoeffU[(i+1)*5 + 0];
+            aE = matInfo->density * mesh->dy * mesh->dy / (CoeffU[(i+1)*5 + 0] + CoeffU[i*5 + 0])/2.0;
             aP += aE;
             ue = (u[i] + u[i+1])/2.0 + 1.0/2.0*(de_u + dp_u)*(P[i] - P[i+1]) - 
                 1.0/4.0*dp_u*(P[i-1] - P[i+1]) - 1.0/4.0*de_u*(P[i] - P[i+1]);
@@ -656,7 +656,7 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // West contribution
             uw = (u[i] + u[i-1])/2.0 +  1.0/2.0*(dw_u + dp_u)*(P[i-1] - P[i]) - 
                 1.0/4.0*dw_u*(P[i-2] - P[i]) - 1.0/4.0*dp_u *(P[i-1] - P[i]);
-            aW = matInfo->density * mesh->dy * mesh->dy / CoeffU[(i-1)*5 + 0];
+            aW = matInfo->density * mesh->dy * mesh->dy /(CoeffU[i*5 + 0] + CoeffU[(i-1)*5 + 0])/2.0;
             aP += aW;
             bP += -matInfo->density * uw * mesh->dy;
             // East contribution
@@ -670,11 +670,11 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // West contribution
             uw = (u[i] + u[i-1])/2.0 +  1.0/2.0*(dw_u + dp_u)*(P[i-1] - P[i]) - 
                 1.0/4.0*dw_u*(P[i-2] - P[i]) - 1.0/4.0*dp_u *(P[i-1] - P[i+1]);
-            aW = matInfo->density * mesh->dy * mesh->dy / CoeffU[(i-1)*5 + 0];
+            aW = matInfo->density * mesh->dy * mesh->dy / (CoeffU[(i-1)*5 + 0] + CoeffU[i*5 + 0])/2.0;
             aP += aW;
             bP += -matInfo->density * uw * mesh->dy;
             // East contribution
-            aE = matInfo->density * mesh->dy * mesh->dy / CoeffU[(i+1)*5 + 0];
+            aE = matInfo->density * mesh->dy * mesh->dy / (CoeffU[i*5 + 0] + CoeffU[(i+1)*5 + 0])/2.0;
             aP += aE;
             ue = (u[i] + u[i+1])/2.0 + 1.0/2.0*(de_u + dp_u)*(P[i] - P[i+1]) - 
                 1.0/4.0*dp_u*(P[i-1] - P[i+1]) - 1.0/4.0*de_u*(P[i] - P[i+2]);
@@ -692,7 +692,7 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // South contribution
             vs = (v[i] + v[i+mesh->nX])/2.0 + 1.0/2.0*(dp_v + ds_v)*(P[i+mesh->nX] - P[i]) - 
                 1.0/4.0*ds_v*(P[i+2*mesh->nX] - P[i]) - 1.0/4.0*dp_v*(P[i+mesh->nX] - P[i]);
-            aS = matInfo->density * mesh->dx * mesh->dx/CoeffV[(i+mesh->nX)*5 + 0];
+            aS = matInfo->density * mesh->dx * mesh->dx/(CoeffV[i*5 + 0] + CoeffV[(i+mesh->nX)*5 + 0])/2.0;
             aP += aS;
             bP += -matInfo->density * vs * mesh->dx;
         }
@@ -704,13 +704,13 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // North contribution
             vn = (v[i] + v[i - mesh->nX])/2.0 + 1.0/2.0*(dp_v + dn_v)*(P[i] - P[i-mesh->nX]) - 
                 1.0/4.0*dp_v*(P[i+mesh->nX] - P[i-mesh->nX]) - 1.0/4.0*dn_v*(P[i] - P[i-mesh->nX]);
-            aN = matInfo->density * mesh->dx*mesh->dx/CoeffV[(i-mesh->nX)*5 + 0];
+            aN = matInfo->density * mesh->dx*mesh->dx/(CoeffV[i*5 + 0] + CoeffV[(i-mesh->nX)*5 + 0])/2.0;
             aP += aN;
             bP += matInfo->density * vn * mesh->dx;
             // South contribution
             vs = (v[i] + v[i+mesh->nX])/2.0 + 1.0/2.0*(dp_v + ds_v)*(P[i+mesh->nX] - P[i]) - 
                 1.0/4.0*ds_v*(P[i+2*mesh->nX] - P[i]) - 1.0/4.0*dp_v*(P[i+mesh->nX] - P[i - mesh->nX]);
-            aS = matInfo->density * mesh->dx * mesh->dx/CoeffV[(i+mesh->nX)*5 + 0];
+            aS = matInfo->density * mesh->dx * mesh->dx/(CoeffV[i*5 + 0] + CoeffV[(i+mesh->nX)*5 + 0])/2.0;
             aP += aS;
             bP += -matInfo->density * vs * mesh->dx;
         }
@@ -722,13 +722,13 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // North contribution
             vn = (v[i] + v[i - mesh->nX])/2.0 + 1.0/2.0*(dp_v + dn_v)*(P[i] - P[i-mesh->nX]) - 
                 1.0/4.0*dp_v*(P[i+mesh->nX] - P[i-mesh->nX]) - 1.0/4.0*dn_v*(P[i] - P[i-2*mesh->nX]);
-            aN = matInfo->density * mesh->dx * mesh->dx / CoeffV[(i-mesh->nX)*5 + 0];
+            aN = matInfo->density * mesh->dx * mesh->dx /(CoeffV[i*5 + 0] + CoeffV[(i-mesh->nX)*5 + 0])/2.0;
             aP += aN;
             bP += matInfo->density * vn * mesh->dx;
             // South contribution
             vs = (v[i] + v[i+mesh->nX])/2.0 + 1.0/2.0*(dp_v + ds_v)*(P[i+mesh->nX] - P[i]) - 
                 1.0/4.0*ds_v*(P[i+mesh->nX] - P[i]) - 1.0/4.0*dp_v*(P[i+mesh->nX] - P[i-mesh->nX]);
-            aS = matInfo->density * mesh->dx * mesh->dx/CoeffV[(i+mesh->nX)*5 + 0];
+            aS = matInfo->density * mesh->dx * mesh->dx/(CoeffV[i*5 + 0] + CoeffV[(i+mesh->nX)*5 + 0])/2.0;
             aP += aS;
             bP += -matInfo->density * vs * mesh->dx;
         }
@@ -739,7 +739,7 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // North contribution
             vn = (v[i] + v[i - mesh->nX])/2.0 + 1.0/2.0*(dp_v + dn_v)*(P[i] - P[i-mesh->nX]) - 
                 1.0/4.0*dp_v*(P[i] - P[i-mesh->nX]) - 1.0/4.0*dn_v*(P[i] - P[i-mesh->nX]);
-            aN = matInfo->density * mesh->dx*mesh->dx/CoeffV[(i-mesh->nX)*5 + 0];
+            aN = matInfo->density * mesh->dx*mesh->dx/(CoeffV[i*5 + 0] + CoeffV[(i-mesh->nX)*5 + 0])/2.0;
             aP += aN;
             bP += matInfo->density * vn * mesh->dx;
             // South contribution
@@ -753,13 +753,13 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             // North contribution
             vn = (v[i] + v[i - mesh->nX])/2 + 1.0/2.0*(dp_v + dn_v)*(P[i] - P[i-mesh->nX]) - 
                 1.0/4.0*dp_v*(P[i+mesh->nX] - P[i-mesh->nX]) - 1.0/4.0*dn_v*(P[i] - P[i-2*mesh->nX]);
-            aN = matInfo->density * mesh->dx * mesh->dx / CoeffV[(i-mesh->nX)*5 + 0];
+            aN = matInfo->density * mesh->dx * mesh->dx /(CoeffV[i*5 + 0] + CoeffV[(i-mesh->nX)*5 + 0])/2.0;
             aP += aN;
             bP += matInfo->density * vn * mesh->dx;
             // South contribution
             vs = (v[i] + v[i+mesh->nX])/2.0 + 1.0/2.0*(dp_v + ds_v)*(P[i+mesh->nX] - P[i]) - 
                 1.0/4.0*ds_v*(P[i+2*mesh->nX] - P[i]) - 1.0/4.0*dp_v*(P[i+mesh->nX]-P[i-mesh->nY]);
-            aS = matInfo->density * mesh->dx * mesh->dx/CoeffV[(i+mesh->nX)*5 + 0];
+            aS = matInfo->density * mesh->dx * mesh->dx/(CoeffV[i*5 + 0] + CoeffV[(i+mesh->nX)*5 + 0])/2.0;
             aP += aS;
             bP += -matInfo->density * vs * mesh->dx;
         }
@@ -838,15 +838,27 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
     long int iterations = 0;
 
     int row, col;
-// mesh->maxIter
+    float alpha_u = 0.7;
+    float alpha_p = 0.3;
+    // mesh->maxIter
     while(convergence > mesh->conv && iterations < 2)
     {
         // semi-implicitly update the velocities
         DiscretizeVelocity(mesh, matInfo, u, v, P, CoeffU, CoeffV, RHS_U, RHS_V);
         // debugDisc(mesh, CoeffU, RHS_U);
         // set velocities to zeros and solve
-        memset(uc, 0, sizeof(float) * mesh->nElements);
-        memset(vc, 0, sizeof(float) * mesh->nElements);
+        memcpy(uc, u, sizeof(float) * mesh->nElements);
+        memcpy(vc, v, sizeof(float) * mesh->nElements);
+        // apply relaxation before solving
+        for(int k = 0; k < mesh->nElements; k++)
+        {
+            float aU = CoeffU[k*5 + 0];
+            float aV = CoeffV[k*5 + 0];
+            CoeffU[k*5 + 0] = aU / alpha_u;
+            CoeffV[k*5 + 0] = aV / alpha_u;
+            RHS_U[k] += (1.0 - alpha_u)/alpha_u*u[k]*aU;
+            RHS_V[k] += (1.0 - alpha_u)/alpha_u*v[k]*aV;
+        }
         SolveU(opts, mesh, uc, vc, CoeffU, CoeffV, RHS_U, RHS_V);
         // implicit pressure correction
         PressureCorrectionEquations(mesh, matInfo, uc, vc, CoeffU, CoeffV, P, CoeffP, RHS_P);
@@ -858,7 +870,7 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
         {
             row = i / mesh->nX;
             col = i - row * mesh->nX;
-            Pc[i] = P[i] + Pprime[i];
+            Pc[i] = P[i] + alpha_p * Pprime[i];
             if(row == mesh->nY/2 && col == mesh->nX/2)
             {
                 Pc[i] = 0;
