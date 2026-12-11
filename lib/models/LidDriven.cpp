@@ -505,8 +505,8 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
             fs = matInfo->density * v[index + mesh->nX] * mesh->dx;
             ds = matInfo->viscosity * mesh->dx/mesh->dy;
             // Add lid velocity contribution
-            rhs_u[index] += matInfo->U_wall * matInfo->viscosity * mesh->dy * 2/mesh->dy;
-            rhs_v[index] += (p[index] - p[index + mesh->nX]) * mesh->dx;
+            rhs_u[index] += matInfo->U_wall * matInfo->viscosity * mesh->dx * 2/mesh->dy;
+            rhs_v[index] += (p[index + mesh->nX] - p[index]) * mesh->dx;
         }
         else if(row == mesh->nY - 1)
         {
@@ -516,7 +516,7 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
             // no South
             fs = 0;
             ds = matInfo->viscosity * 2 * mesh->dx/mesh->dy;
-            rhs_v[index] += (p[index - mesh->nX] - p[index]) * mesh->dx;
+            rhs_v[index] += (p[index] - p[index - mesh->nY]) * mesh->dx;
         }
         else
         {
@@ -758,7 +758,7 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             bP += matInfo->density * vn * mesh->dx;
             // South contribution
             vs = (v[i] + v[i+mesh->nX])/2.0 + 1.0/2.0*(dp_v + ds_v)*(P[i+mesh->nX] - P[i]) - 
-                1.0/4.0*ds_v*(P[i+2*mesh->nX] - P[i]) - 1.0/4.0*dp_v*(P[i+mesh->nX]);
+                1.0/4.0*ds_v*(P[i+2*mesh->nX] - P[i]) - 1.0/4.0*dp_v*(P[i+mesh->nX]-P[i-mesh->nY]);
             aS = matInfo->density * mesh->dx * mesh->dx/CoeffV[(i+mesh->nX)*5 + 0];
             aP += aS;
             bP += -matInfo->density * vs * mesh->dx;
