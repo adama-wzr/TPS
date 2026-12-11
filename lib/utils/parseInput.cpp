@@ -23,6 +23,10 @@ int parseGeneralInput(options *opts)
     // static allocation for reading stuff
     double tempD;
     char tempC[1000];
+    char tempFilename[1000];
+
+    // allocate some name for the file name
+    opts->outputFilename = (char *)malloc(sizeof(char) * 1000);
 
     while(std::getline(myFile, fileText))
     {
@@ -63,7 +67,12 @@ int parseGeneralInput(options *opts)
         {
             opts->debug = (int)tempD;
         }
+        else if(strcmp(tempC, "OutputName:") == 0)
+        {
+            sscanf(fileText.c_str(), "%s %s", tempC, tempFilename);
+            strcpy(opts->outputFilename, tempFilename);
+        }
     }
-    
+
     return 0;
 }

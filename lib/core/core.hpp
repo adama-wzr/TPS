@@ -14,6 +14,7 @@ typedef struct
     int nX;
     int nY;
     int nZ;
+    char *outputFilename;
 }options;
 
 typedef struct
