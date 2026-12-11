@@ -9,6 +9,7 @@
 #include <string.h>
 #include <cmath>
 #include <omp.h>
+#include <algorithm>
 
 int LidDriven(options *opts);
 
