@@ -55,6 +55,10 @@ int parseLid(matProp_Simple *matInfo, meshInfo *mesh)
         {
             mesh->conv = (float)tempD;
         }
+        else if((strcmp(tempC, "Benchmark:") == 0))
+        {
+            matInfo->Benchmark = (int)tempD;
+        }
     }
 
     return 0;
@@ -117,7 +121,7 @@ int checkLid(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
         mesh->nElements = (long int)(mesh->nX*mesh->nY);
     else
         mesh->nElements = (long int)(mesh->nX*mesh->nY*mesh->nZ); 
-        
+
     // calc V-Wall
 
     matInfo->U_wall = matInfo->Re*matInfo->viscosity/(matInfo->density);
@@ -150,6 +154,23 @@ int checkLid(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
         printf("Viscosity:                  %1.2e [N-s/m^2]\n", matInfo->viscosity);
         printf("Reynolds Number:            %1.2e [/]\n", matInfo->Re);
         printf("Calculated Wall Velocity:   %1.2e [m/s]\n", matInfo->U_wall);
+        if(matInfo->Benchmark == 1)
+        {
+            // Make sure conditions match Benchmark
+            if(matInfo->Re != 100 && matInfo->Re != 400 && matInfo->Re != 1000 && matInfo->Re != 3200 &&
+                    matInfo->Re != 5000 && matInfo->Re != 7500 && matInfo->Re !=10000)
+            {
+                printf("Benchmark Selected, but no matching conditions found!\n");
+                matInfo->Benchmark = 0;
+            }
+
+            if(mesh->nX != mesh->nY)
+            {
+                printf("Mismatched Dimensions, no benchmark!\n");
+                matInfo->Benchmark = 0;
+            }
+
+        }
     }
 
     if(opts->nD == 3)
@@ -176,6 +197,221 @@ int checkLid(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
  *  Other/Utils
  *
  * */
+float interp1D(int n, float *xs, float *fs, float xq)
+{
+    if(xq <= xs[0])
+        return fs[0];
+
+    for(int i = 1; i < n; i++)
+    {
+        if(xq <= xs[i])
+            return fs[i-1] + (fs[i] - fs[i-1]) * (xq - xs[i-1]) / (xs[i] - xs[i-1]);
+    }
+
+    return fs[n-1];
+}
+
+int readGhiaTable(const std::filesystem::path &filename, int Re, int nPts, float *coord, float *vel)
+{
+    std::ifstream myFile(filename);
+    if(!myFile.is_open())
+    {
+        printf("Could not open Ghia table %s\n", filename.string().c_str());
+        return 1;
+    }
+
+    std::string line, field;
+    char tag[32];
+    snprintf(tag, sizeof(tag), "Re%d", Re);
+
+    // header: find which column holds this Reynolds number
+    if(!std::getline(myFile, line))
+    {
+        printf("Ghia table %s is empty\n", filename.string().c_str());
+        return 1;
+    }
+
+    int col = -1;
+    int c = 0;
+    std::stringstream header(line);
+    while(std::getline(header, field, ','))
+    {
+        // strip trailing \r in case of Windows line endings
+        while(!field.empty() && (field.back() == '\r' || field.back() == ' '))
+            field.pop_back();
+        if(field == tag)
+            col = c;
+        c++;
+    }
+
+    if(col < 1)
+    {
+        printf("Column %s not found in %s\n", tag, filename.string().c_str());
+        return 1;
+    }
+
+    // data rows
+    int n = 0;
+    while(n < nPts && std::getline(myFile, line))
+    {
+        if(line.empty() || line == "\r")
+            continue;
+
+        std::stringstream row(line);
+        c = 0;
+        bool gotCoord = false, gotVel = false;
+        while(std::getline(row, field, ','))
+        {
+            if(c == 0)
+            {
+                coord[n] = (float)atof(field.c_str());
+                gotCoord = true;
+            }
+            else if(c == col)
+            {
+                if(field.empty() || field == "\r")
+                {
+                    printf("Empty value in %s, row %d, column %s\n", filename.string().c_str(), n + 1, tag);
+                    return 1;
+                }
+                vel[n] = (float)atof(field.c_str());
+                gotVel = true;
+            }
+            c++;
+        }
+
+        if(!gotCoord || !gotVel)
+        {
+            printf("Short row %d in %s\n", n + 1, filename.string().c_str());
+            return 1;
+        }
+        n++;
+    }
+
+    if(n != nPts)
+    {
+        printf("Expected %d rows in %s, found %d\n", nPts, filename.string().c_str(), n);
+        return 1;
+    }
+
+    return 0;
+}
+
+
+int loadGhia(const std::filesystem::path &dir, int Re, int nPts, float *y, float *u, float *x, float *v)
+{
+    if(readGhiaTable(dir / "ghia_Table_u.csv", Re, nPts, y, u) == 1)
+        return 1;
+
+    if(readGhiaTable(dir / "ghia_Table_v.csv", Re, nPts, x, v) == 1)
+        return 1;
+
+    return 0;
+}
+
+
+void benchmarkGhia(const char *filename, meshInfo *mesh, matProp_Simple *matInfo,
+        float *u, float *v, int nPts,
+        float *ghia_y, float *ghia_u, float *ghia_x, float *ghia_v)
+{
+    int nX = mesh->nX;
+    int nY = mesh->nY;
+
+    // centerline profiles, ascending coordinate, with the wall values at both ends
+    float *py = (float *)malloc(sizeof(float) * (nY + 2));
+    float *pu = (float *)malloc(sizeof(float) * (nY + 2));
+    float *px = (float *)malloc(sizeof(float) * (nX + 2));
+    float *pv = (float *)malloc(sizeof(float) * (nX + 2));
+
+    // cells straddling the centerline (same index when nX or nY is odd)
+    int c1 = (nX - 1)/2, c2 = nX/2;
+    int r1 = (nY - 1)/2, r2 = nY/2;
+
+    py[0] = 0.0;
+    pu[0] = 0.0;
+    for(int j = 0; j < nY; j++)
+    {
+        int row = nY - 1 - j;
+        py[j + 1] = (j + 0.5) * mesh->dy;
+        pu[j + 1] = 0.5 * (u[row*nX + c1] + u[row*nX + c2]) / matInfo->U_wall;
+    }
+    py[nY + 1] = 1.0;
+    pu[nY + 1] = 1.0;
+
+    px[0] = 0.0;
+    pv[0] = 0.0;
+    for(int col = 0; col < nX; col++)
+    {
+        px[col + 1] = (col + 0.5) * mesh->dx;
+        pv[col + 1] = 0.5 * (v[r1*nX + col] + v[r2*nX + col]) / matInfo->U_wall;
+    }
+    px[nX + 1] = 1.0;
+    pv[nX + 1] = 0.0;
+
+    FILE *BENCH = fopen(filename, "w+");
+    if(BENCH == NULL)
+    {
+        printf("Could not open %s\n", filename);
+        return;
+    }
+
+    fprintf(BENCH, "y,u_sim,u_ghia,x,v_sim,v_ghia\n");
+
+    float us, vs, sumU = 0.0, sumV = 0.0;
+    for(int k = 0; k < nPts; k++)
+    {
+        us = interp1D(nY + 2, py, pu, ghia_y[k]);
+        vs = interp1D(nX + 2, px, pv, ghia_x[k]);
+
+        sumU += (us - ghia_u[k]) * (us - ghia_u[k]);
+        sumV += (vs - ghia_v[k]) * (vs - ghia_v[k]);
+
+        fprintf(BENCH, "%1.4f,%1.5e,%1.5e,%1.4f,%1.5e,%1.5e\n", ghia_y[k], us, ghia_u[k], ghia_x[k], vs, ghia_v[k]);
+    }
+
+    fclose(BENCH);
+
+    printf("Ghia RMS error: u = %1.4e, v = %1.4e\n", std::sqrt(sumU/nPts), std::sqrt(sumV/nPts));
+
+    free(py);
+    free(pu);
+    free(px);
+    free(pv);
+    return;
+}
+
+
+void LidBenchmark(meshInfo *mesh, matProp_Simple *matInfo, float *u, float *v)
+{
+    // Read Benchmarks and identify locations
+    std::filesystem::path benchPath = "../Benchmarks/Ghia1982";
+    const int nGhia = 17;
+    float *ghia_y = (float *)malloc(sizeof(float) * nGhia);
+    float *ghia_u = (float *)malloc(sizeof(float) * nGhia);
+    float *ghia_x = (float *)malloc(sizeof(float) * nGhia);
+    float *ghia_v = (float *)malloc(sizeof(float) * nGhia);
+
+    if(loadGhia(benchPath, (int)(matInfo->Re + 0.5f), nGhia,
+                ghia_y, ghia_u, ghia_x, ghia_v) == 1)
+    {
+        printf("Error reading Ghia tables!\n");
+
+        free(ghia_y);
+        free(ghia_u);
+        free(ghia_x);
+        free(ghia_v);
+        return;
+    }
+
+    benchmarkGhia("Benchmark_Ghia.csv", mesh, matInfo, u, v, nGhia,
+            ghia_y, ghia_u, ghia_x, ghia_v);
+
+    free(ghia_y);
+    free(ghia_u);
+    free(ghia_x);
+    free(ghia_v);
+    return;
+}
 
 void saveField(options *opts, meshInfo *mesh, float *u, float *v, float *P)
 {
@@ -979,7 +1215,11 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
     // save flow field if we are done
     saveField(opts, mesh, u, v, P);
 
-    
+    if(matInfo->Benchmark == 1)
+    {
+        LidBenchmark(mesh, matInfo, u, v);
+    }
+
     return 0;
 }
 

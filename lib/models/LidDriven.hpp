@@ -5,11 +5,16 @@
 #include <stdio.h>
 #include <iostream>
 #include <fstream>
+#include <sstream>
+#include <vector>
+#include <stdexcept>
 #include <string>
 #include <string.h>
 #include <cmath>
 #include <omp.h>
 #include <algorithm>
+#include <filesystem>
+
 
 int LidDriven(options *opts);
 

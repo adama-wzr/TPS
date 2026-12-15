@@ -26,6 +26,7 @@ typedef struct
     float U_wall;
     // Other
     float Re;
+    int Benchmark;
 }matProp_Simple;
 
 
