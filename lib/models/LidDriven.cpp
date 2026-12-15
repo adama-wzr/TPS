@@ -26,7 +26,12 @@ int parseLid(matProp_Simple *matInfo, meshInfo *mesh)
     std::string fileText;
 
     // set defaults
-
+    matInfo->Benchmark = 0;
+    matInfo->density = 1.0;
+    matInfo->viscosity = 1.0;
+    matInfo->Re = 0.0;
+    mesh->maxIter = 1.0;
+    mesh->conv = 1.0;
 
     // static allocation for reading stuff
     double tempD;
@@ -163,13 +168,6 @@ int checkLid(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
                 printf("Benchmark Selected, but no matching conditions found!\n");
                 matInfo->Benchmark = 0;
             }
-
-            if(mesh->nX != mesh->nY)
-            {
-                printf("Mismatched Dimensions, no benchmark!\n");
-                matInfo->Benchmark = 0;
-            }
-
         }
     }
 
@@ -779,14 +777,14 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
             fw = 0;
             dw = matInfo->viscosity*(2*mesh->dy)/mesh->dx;
             // East Exists
-            fe = matInfo->density * u[index + 1] * mesh->dy; 
+            fe = matInfo->density * (u[index] + u[index + 1])/2.0 * mesh->dy; 
             de = matInfo->viscosity * mesh->dy/mesh->dx;
             rhs_u[index] += (p[index] - p[index + 1]) * mesh->dy/2.0;
         }
         else if (col == mesh->nX - 1)
         {
             // West exists
-            fw = matInfo->density * u[index - 1] * mesh->dy;
+            fw = matInfo->density * (u[index] + u[index - 1])/2.0 * mesh->dy;
             dw = matInfo->viscosity * mesh->dy/mesh->dx;
             // East wall
             fe = 0;
@@ -796,10 +794,10 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
         else
         {
             // West exists
-            fw = matInfo->density * u[index - 1] * mesh->dy;
+            fw = matInfo->density * (u[index] + u[index - 1])/2.0 * mesh->dy;
             dw = matInfo->viscosity * mesh->dy/mesh->dx;
             // East Exists
-            fe = matInfo->density * u[index + 1] * mesh->dy; 
+            fe = matInfo->density * (u[index] + u[index + 1])/2.0 * mesh->dy; 
             de = matInfo->viscosity * mesh->dy/mesh->dx;
             rhs_u[index] += (p[index - 1] - p[index + 1]) * mesh->dy/2.0;
         }
@@ -811,7 +809,7 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
             fn = 0;
             dn = matInfo->viscosity * (mesh->dx * 2)/mesh->dy;
             // South
-            fs = matInfo->density * v[index + mesh->nX] * mesh->dx;
+            fs = matInfo->density *(v[index] + v[index + mesh->nX])/2.0 * mesh->dx;
             ds = matInfo->viscosity * mesh->dx/mesh->dy;
             // Add lid velocity contribution
             rhs_u[index] += matInfo->U_wall * matInfo->viscosity * mesh->dx * 2/mesh->dy;
@@ -820,20 +818,20 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
         else if(row == mesh->nY - 1)
         {
             // North
-            fn = matInfo->density * v[index - mesh->nX] * mesh->dx;
+            fn = matInfo->density * (v[index] + v[index - mesh->nX])/2.0 * mesh->dx;
             dn = matInfo->viscosity * mesh->dx/mesh->dy;
             // no South
             fs = 0;
             ds = matInfo->viscosity * 2 * mesh->dx/mesh->dy;
-            rhs_v[index] += (p[index] - p[index - mesh->nY]) * mesh->dx/2.0;
+            rhs_v[index] += (p[index] - p[index - mesh->nX]) * mesh->dx/2.0;
         }
         else
         {
             // North
-            fn = matInfo->density * v[index - mesh->nX] * mesh->dx;
+            fn = matInfo->density * (v[index] + v[index - mesh->nX])/2.0 * mesh->dx;
             dn = matInfo->viscosity * mesh->dx/mesh->dy;
             // South
-            fs = matInfo->density * v[index + mesh->nX] * mesh->dx;
+            fs = matInfo->density * (v[index] + v[index + mesh->nX])/2.0 * mesh->dx;
             ds = matInfo->viscosity * mesh->dx/mesh->dy;
             rhs_v[index] += (p[index + mesh->nX] - p[index - mesh->nX]) * mesh->dx/2.0;
         }
@@ -1047,7 +1045,7 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             dn_v = mesh->dx / CoeffV[(i-mesh->nX)*5 + 0];
             // North contribution
             vn = (v[i] + v[i - mesh->nX])/2.0 + 1.0/2.0*(dp_v + dn_v)*(P[i] - P[i-mesh->nX]) - 
-                1.0/4.0*dp_v*(P[i] - P[i-mesh->nX]) - 1.0/4.0*dn_v*(P[i] - P[i-mesh->nX]);
+                1.0/4.0*dp_v*(P[i] - P[i-mesh->nX]) - 1.0/4.0*dn_v*(P[i] - P[i-2*mesh->nX]);
             aN = matInfo->density * mesh->dx * mesh->dx*0.5*(1.0/CoeffV[i*5 + 0] + 1.0/CoeffV[(i-mesh->nX)*5 + 0]);
             aP += aN;
             bP += matInfo->density * vn * mesh->dx;
@@ -1067,7 +1065,7 @@ void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float 
             bP += matInfo->density * vn * mesh->dx;
             // South contribution
             vs = (v[i] + v[i+mesh->nX])/2.0 + 1.0/2.0*(dp_v + ds_v)*(P[i+mesh->nX] - P[i]) - 
-                1.0/4.0*ds_v*(P[i+2*mesh->nX] - P[i]) - 1.0/4.0*dp_v*(P[i+mesh->nX]-P[i-mesh->nY]);
+                1.0/4.0*ds_v*(P[i+2*mesh->nX] - P[i]) - 1.0/4.0*dp_v*(P[i+mesh->nX]-P[i-mesh->nX]);
             aS = matInfo->density * mesh->dx * mesh->dx*0.5*(1.0/CoeffV[i*5 + 0] + 1.0/CoeffV[(i+mesh->nX)*5 + 0]);
             aP += aS;
             bP += -matInfo->density * vs * mesh->dx;
