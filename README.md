@@ -18,9 +18,9 @@ This repository is a collection of tests and interesting case-studies pertinent 
 
 There are two main motivators to this package:
 
-1. In recent publications, I have noticed a sort of inflation regarding the number of repositories I have available. This quickly becomes a burden; for example I have the PixelBasedPermeability package and the EffectiveDiffusivityFVM. What happens if I want to combine flow and diffusive mass transfer? Which package does it go to? Also, I have to preserve the original codes from publications, so I can't make changes that would override the original contents of the packaged that are pertinent to each publication. Long story short, I will compile interesting studies in computational fluid dynamics, numerical heat and mass transfer, and analytical solutions in this repository. Hopefully this makes comparison between different models (and analytical solutions) easier, while also keeping an archive of my published works.
+1. I will compile interesting studies in computational fluid dynamics, numerical heat and mass transfer, and analytical solutions in this repository. Hopefully this makes comparison between different models (and analytical solutions) easier, while also keeping an archive of my published works.
 
-2. I never received a formal education as a software engineer or any adjacent field. In the past few years, I have been trying to get better at programming (C/C++ primarily for the scientific computing, also using Python for machine-learning and UI-building). This is just another opportunity to learn how to properly structure my code, how to properly organize the package, and how to organize the repository. This is the main reason you won't find LLM-generated code: the whole point is learning things. I am sure modern LLMs would do a better job than me at coding, but it can't learn for me, and I don't know what to ask it if I don't know how programming works in the first place.
+2. I never received a formal education as a software engineer or any adjacent field. In the past few years, I have been trying to get better at programming (C/C++ primarily for the scientific computing, also using Python for machine-learning and UI-building). This is just another opportunity to learn how to properly structure my code, how to properly organize the package, and how to organize the repository.
 
 # Requirements
 
@@ -73,3 +73,4 @@ This work is licensed under the GPL v3.0 license. Please read the license if you
 # Future Changes
 
 I just started, but I will update this in a bit, when I have a better idea of what I am doing. Right now, we should only have a demo of the code and structure of the package for 2D simulations.
+
