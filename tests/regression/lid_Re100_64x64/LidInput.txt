@@ -1,0 +1,7 @@
+General Input for Lid-Driven Cavity:
+Density: 1e2
+Viscosity: 1e-3
+MaxIter: 1e4
+Conv: 1e-4
+Re: 100
+Benchmark: 1

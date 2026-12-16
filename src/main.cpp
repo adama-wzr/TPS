@@ -12,7 +12,7 @@
 
 
 int main (int argc, char *argv[]) {
-    options opts;
+    options opts{};
 
     if(parseGeneralInput(&opts) == 1)
         return 1;

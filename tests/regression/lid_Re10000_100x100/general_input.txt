@@ -1,0 +1,10 @@
+General Input for TPS:
+Model: 0
+nD: 2
+mesh: 0
+nX: 100
+nY: 100
+nThreads: 4
+verbose: 1
+debug: 1
+OutputName: lid_Re10000_100x100.csv

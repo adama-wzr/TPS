@@ -16,6 +16,15 @@ find_package(CUDA)
 
 
 #add_subdirectory(tests)
+option(TPS_SANITIZE "Build with AddressSanitizer + UndefinedBehaviorSanitizer" OFF)
+if(TPS_SANITIZE)
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
+enable_testing()
+add_subdirectory(tests/regression)
+
 add_subdirectory(lib/utils)
 add_subdirectory(lib/core)
 #add_subdirectory(lib/gui)

@@ -1233,8 +1233,8 @@ int LidDriven(options *opts)
 
     // data structures
 
-    matProp_Simple matInfo;
-    meshInfo mesh;
+    matProp_Simple matInfo{};
+    meshInfo mesh{};
 
     // read input for lid-driven flow
     if(parseLid(&matInfo, &mesh) == 1)
