@@ -21,11 +21,11 @@ typedef struct
 {
     // material properties
     // as entered by user
-    float density;
-    float viscosity;
-    float U_wall;
+    double density;
+    double viscosity;
+    double U_wall;
     // Other
-    float Re;
+    double Re;
     int Benchmark;
 }matProp_Simple;
 
@@ -38,12 +38,12 @@ typedef struct
     int nZ;
     long int nElements;
     // dx's
-    float dx;
-    float dy;
-    float dz;
+    double dx;
+    double dy;
+    double dz;
     // convergence params
     long int maxIter;
-    float conv;
+    double conv;
 }meshInfo;
 
 // Create list of models

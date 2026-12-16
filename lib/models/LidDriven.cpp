@@ -42,15 +42,15 @@ int parseLid(matProp_Simple *matInfo, meshInfo *mesh)
         sscanf(fileText.c_str(), "%s %lf", tempC, &tempD);
         if(strcmp(tempC, "Density:") == 0)
         {
-            matInfo->density = (float)tempD;
+            matInfo->density = (double)tempD;
         }
         else if(strcmp(tempC, "Viscosity:") == 0)
         {
-            matInfo->viscosity = (float)tempD;
+            matInfo->viscosity = (double)tempD;
         }
         else if(strcmp(tempC, "Re:") == 0)
         {
-            matInfo->Re = (float)tempD;
+            matInfo->Re = (double)tempD;
         }
         else if(strcmp(tempC, "MaxIter:") == 0)
         {
@@ -58,7 +58,7 @@ int parseLid(matProp_Simple *matInfo, meshInfo *mesh)
         }
         else if(strcmp(tempC, "Conv:") == 0)
         {
-            mesh->conv = (float)tempD;
+            mesh->conv = (double)tempD;
         }
         else if((strcmp(tempC, "Benchmark:") == 0))
         {
@@ -195,7 +195,7 @@ int checkLid(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
  *  Other/Utils
  *
  * */
-float interp1D(int n, float *xs, float *fs, float xq)
+double interp1D(int n, double *xs, double *fs, double xq)
 {
     if(xq <= xs[0])
         return fs[0];
@@ -209,7 +209,7 @@ float interp1D(int n, float *xs, float *fs, float xq)
     return fs[n-1];
 }
 
-int readGhiaTable(const std::filesystem::path &filename, int Re, int nPts, float *coord, float *vel)
+int readGhiaTable(const std::filesystem::path &filename, int Re, int nPts, double *coord, double *vel)
 {
     std::ifstream myFile(filename);
     if(!myFile.is_open())
@@ -262,7 +262,7 @@ int readGhiaTable(const std::filesystem::path &filename, int Re, int nPts, float
         {
             if(c == 0)
             {
-                coord[n] = (float)atof(field.c_str());
+                coord[n] = (double)atof(field.c_str());
                 gotCoord = true;
             }
             else if(c == col)
@@ -272,7 +272,7 @@ int readGhiaTable(const std::filesystem::path &filename, int Re, int nPts, float
                     printf("Empty value in %s, row %d, column %s\n", filename.string().c_str(), n + 1, tag);
                     return 1;
                 }
-                vel[n] = (float)atof(field.c_str());
+                vel[n] = (double)atof(field.c_str());
                 gotVel = true;
             }
             c++;
@@ -296,7 +296,7 @@ int readGhiaTable(const std::filesystem::path &filename, int Re, int nPts, float
 }
 
 
-int loadGhia(const std::filesystem::path &dir, int Re, int nPts, float *y, float *u, float *x, float *v)
+int loadGhia(const std::filesystem::path &dir, int Re, int nPts, double *y, double *u, double *x, double *v)
 {
     if(readGhiaTable(dir / "ghia_Table_u.csv", Re, nPts, y, u) == 1)
         return 1;
@@ -309,17 +309,17 @@ int loadGhia(const std::filesystem::path &dir, int Re, int nPts, float *y, float
 
 
 void benchmarkGhia(const char *filename, meshInfo *mesh, matProp_Simple *matInfo,
-        float *u, float *v, int nPts,
-        float *ghia_y, float *ghia_u, float *ghia_x, float *ghia_v)
+        double *u, double *v, int nPts,
+        double *ghia_y, double *ghia_u, double *ghia_x, double *ghia_v)
 {
     int nX = mesh->nX;
     int nY = mesh->nY;
 
     // centerline profiles, ascending coordinate, with the wall values at both ends
-    float *py = (float *)malloc(sizeof(float) * (nY + 2));
-    float *pu = (float *)malloc(sizeof(float) * (nY + 2));
-    float *px = (float *)malloc(sizeof(float) * (nX + 2));
-    float *pv = (float *)malloc(sizeof(float) * (nX + 2));
+    double *py = (double *)malloc(sizeof(double) * (nY + 2));
+    double *pu = (double *)malloc(sizeof(double) * (nY + 2));
+    double *px = (double *)malloc(sizeof(double) * (nX + 2));
+    double *pv = (double *)malloc(sizeof(double) * (nX + 2));
 
     // cells straddling the centerline (same index when nX or nY is odd)
     int c1 = (nX - 1)/2, c2 = nX/2;
@@ -355,7 +355,7 @@ void benchmarkGhia(const char *filename, meshInfo *mesh, matProp_Simple *matInfo
 
     fprintf(BENCH, "y,u_sim,u_ghia,x,v_sim,v_ghia\n");
 
-    float us, vs, sumU = 0.0, sumV = 0.0;
+    double us, vs, sumU = 0.0, sumV = 0.0;
     for(int k = 0; k < nPts; k++)
     {
         us = interp1D(nY + 2, py, pu, ghia_y[k]);
@@ -379,15 +379,15 @@ void benchmarkGhia(const char *filename, meshInfo *mesh, matProp_Simple *matInfo
 }
 
 
-void LidBenchmark(meshInfo *mesh, matProp_Simple *matInfo, float *u, float *v)
+void LidBenchmark(meshInfo *mesh, matProp_Simple *matInfo, double *u, double *v)
 {
     // Read Benchmarks and identify locations
     std::filesystem::path benchPath = "../Benchmarks/Ghia1982";
     const int nGhia = 17;
-    float *ghia_y = (float *)malloc(sizeof(float) * nGhia);
-    float *ghia_u = (float *)malloc(sizeof(float) * nGhia);
-    float *ghia_x = (float *)malloc(sizeof(float) * nGhia);
-    float *ghia_v = (float *)malloc(sizeof(float) * nGhia);
+    double *ghia_y = (double *)malloc(sizeof(double) * nGhia);
+    double *ghia_u = (double *)malloc(sizeof(double) * nGhia);
+    double *ghia_x = (double *)malloc(sizeof(double) * nGhia);
+    double *ghia_v = (double *)malloc(sizeof(double) * nGhia);
 
     if(loadGhia(benchPath, (int)(matInfo->Re + 0.5f), nGhia,
                 ghia_y, ghia_u, ghia_x, ghia_v) == 1)
@@ -411,7 +411,7 @@ void LidBenchmark(meshInfo *mesh, matProp_Simple *matInfo, float *u, float *v)
     return;
 }
 
-void saveField(options *opts, meshInfo *mesh, float *u, float *v, float *P)
+void saveField(options *opts, meshInfo *mesh, double *u, double *v, double *P)
 {
     int row, col;
     FILE *TEST = fopen(opts->outputFilename, "w+");
@@ -430,9 +430,9 @@ void saveField(options *opts, meshInfo *mesh, float *u, float *v, float *P)
     return;
 }
 
-float findMaxHyb(float x, float y)
+double findMaxHyb(double x, double y)
 {
-    float max = 0;
+    double max = 0;
 
     if(x > max)
         max = x;
@@ -443,7 +443,7 @@ float findMaxHyb(float x, float y)
     return max;
 }
 
-double stencilResidual(meshInfo *mesh, float *Coeff, float *RHS, float *u)
+double stencilResidual(meshInfo *mesh, double *Coeff, double *RHS, double *u)
 {
     double sum = 0.0;
     for(int i = 0; i < mesh->nElements; i++)
@@ -475,7 +475,7 @@ double stencilResidual(meshInfo *mesh, float *Coeff, float *RHS, float *u)
     return sum;
 }
 
-double momentumResidual(meshInfo *mesh, matProp_Simple *matInfo, float *Coeff, float *RHS, float *u)
+double momentumResidual(meshInfo *mesh, matProp_Simple *matInfo, double *Coeff, double *RHS, double *u)
 {
     double residual = 0.0;
     double scale = 0.0;
@@ -490,7 +490,7 @@ double momentumResidual(meshInfo *mesh, matProp_Simple *matInfo, float *Coeff, f
     return residual;
 }
 
-double massResidual(meshInfo *mesh, matProp_Simple *matInfo, float *RHS_P)
+double massResidual(meshInfo *mesh, matProp_Simple *matInfo, double *RHS_P)
 {
     double residual = 0.0;
 
@@ -511,9 +511,9 @@ double massResidual(meshInfo *mesh, matProp_Simple *matInfo, float *RHS_P)
  *
  *
  * */
-void pGS_2D(meshInfo *mesh, float *CoeffU, float *RHS_U, float *uc)
+void pGS_2D(meshInfo *mesh, double *CoeffU, double *RHS_U, double *uc)
 {
-    float sigma;
+    double sigma;
 #pragma omp parallel for schedule(auto) private(sigma)
     for(int i = 0; i < mesh->nElements; i++)
     {
@@ -548,7 +548,7 @@ void pGS_2D(meshInfo *mesh, float *CoeffU, float *RHS_U, float *uc)
     return;
 }
 
-void SolveU(options *opts, meshInfo *mesh, float *uc, float *vc, float *coeffu, float *coeffv, float *RHS_U, float *RHS_V)
+void SolveU(options *opts, meshInfo *mesh, double *uc, double *vc, double *coeffu, double *coeffv, double *RHS_U, double *RHS_V)
 {
     // Strategy: solve U and then solve V
     //set num threads
@@ -556,14 +556,14 @@ void SolveU(options *opts, meshInfo *mesh, float *uc, float *vc, float *coeffu, 
 
     long int nIter = 0;
     int iterToCheck = 1000;
-    float conv = 1.0;
+    double conv = 1.0;
 
     // copy arrays
-    float *oldU = (float *)malloc(sizeof(float) * mesh->nElements);
-    float *oldV = (float *)malloc(sizeof(float) * mesh->nElements);
+    double *oldU = (double *)malloc(sizeof(double) * mesh->nElements);
+    double *oldV = (double *)malloc(sizeof(double) * mesh->nElements);
 
-    memcpy(oldU, uc, sizeof(float) * mesh->nElements);
-    memcpy(oldV, vc, sizeof(float) * mesh->nElements);
+    memcpy(oldU, uc, sizeof(double) * mesh->nElements);
+    memcpy(oldV, vc, sizeof(double) * mesh->nElements);
 
     if(opts->verbose == 1)
     {
@@ -579,7 +579,7 @@ void SolveU(options *opts, meshInfo *mesh, float *uc, float *vc, float *coeffu, 
 
         if(nIter % iterToCheck == 0)
         {
-            float sum = 0.0;
+            double sum = 0.0;
             for (int i = 0; i < mesh->nElements; i++)
             {
                 if(uc[i] == 0)
@@ -587,8 +587,8 @@ void SolveU(options *opts, meshInfo *mesh, float *uc, float *vc, float *coeffu, 
                 sum += std::fabs((uc[i] - oldU[i])/uc[i]);
             }
 
-            conv = sum/(float)mesh->nElements;
-            memcpy(oldU, uc, sizeof(float) * mesh->nElements);
+            conv = sum/(double)mesh->nElements;
+            memcpy(oldU, uc, sizeof(double) * mesh->nElements);
         }
     }
 
@@ -607,7 +607,7 @@ void SolveU(options *opts, meshInfo *mesh, float *uc, float *vc, float *coeffu, 
 
         if(nIter % iterToCheck == 0)
         {
-            float sum = 0.0;
+            double sum = 0.0;
             for(int i = 0; i < mesh->nElements; i++)
             {
                 if(vc[i] == 0)
@@ -616,8 +616,8 @@ void SolveU(options *opts, meshInfo *mesh, float *uc, float *vc, float *coeffu, 
                 sum += std::fabs((vc[i] - oldV[i])/vc[i]);
             }
 
-            conv = sum/(float)mesh->nElements;
-            memcpy(oldV, vc, sizeof(float) * mesh->nElements);
+            conv = sum/(double)mesh->nElements;
+            memcpy(oldV, vc, sizeof(double) * mesh->nElements);
         }
     }
 
@@ -627,7 +627,7 @@ void SolveU(options *opts, meshInfo *mesh, float *uc, float *vc, float *coeffu, 
     return;
 }
 
-void SolveP(options *opts, meshInfo *mesh, float *P, float *coeffp, float *RHS_P)
+void SolveP(options *opts, meshInfo *mesh, double *P, double *coeffp, double *RHS_P)
 {
     // Solve P
     //set num threads
@@ -635,12 +635,12 @@ void SolveP(options *opts, meshInfo *mesh, float *P, float *coeffp, float *RHS_P
 
     long int nIter = 0;
     int iterToCheck = 1000;
-    float conv = 1.0;
+    double conv = 1.0;
 
     // copy arrays
-    float *oldP = (float *)malloc(sizeof(float) * mesh->nElements);
+    double *oldP = (double *)malloc(sizeof(double) * mesh->nElements);
 
-    memcpy(oldP, P, sizeof(float) * mesh->nElements);
+    memcpy(oldP, P, sizeof(double) * mesh->nElements);
 
     if(opts->verbose == 1)
     {
@@ -656,7 +656,7 @@ void SolveP(options *opts, meshInfo *mesh, float *P, float *coeffp, float *RHS_P
 
         if(nIter % iterToCheck == 0)
         {
-            float sum = 0.0;
+            double sum = 0.0;
             for (int i = 0; i < mesh->nElements; i++)
             {
                 if(P[i] == 0)
@@ -664,8 +664,8 @@ void SolveP(options *opts, meshInfo *mesh, float *P, float *coeffp, float *RHS_P
                 sum += std::fabs((P[i] - oldP[i])/P[i]);
             }
 
-            conv = sum/(float)mesh->nElements;
-            memcpy(oldP, P, sizeof(float) * mesh->nElements);
+            conv = sum/(double)mesh->nElements;
+            memcpy(oldP, P, sizeof(double) * mesh->nElements);
         }
     }
 
@@ -686,7 +686,7 @@ void SolveP(options *opts, meshInfo *mesh, float *P, float *coeffp, float *RHS_P
  *
  * */
 
-void debugDisc(meshInfo *mesh, float *Coeff, float *RHS)
+void debugDisc(meshInfo *mesh, double *Coeff, double *RHS)
 {
     int row, col;
     FILE *OUT = fopen("DiscTest.csv","w+");
@@ -702,10 +702,10 @@ void debugDisc(meshInfo *mesh, float *Coeff, float *RHS)
 }
 
 
-void correctUV(meshInfo *mesh, matProp_Simple *matInfo, float *uc, float *u, float *vc, float *v, float *coeffu, float *coeffv, float *P)
+void correctUV(meshInfo *mesh, matProp_Simple *matInfo, double *uc, double *u, double *vc, double *v, double *coeffu, double *coeffv, double *P)
 {
     int row, col;
-    float dp_u, dp_v, dn_v, ds_v, de_u, dw_v;
+    double dp_u, dp_v, dn_v, ds_v, de_u, dw_v;
     // explicit velocity corrections using the Rhie-Chow interpolation
     for(int i = 0; i < mesh->nElements; i++)
     {
@@ -741,8 +741,8 @@ void correctUV(meshInfo *mesh, matProp_Simple *matInfo, float *uc, float *u, flo
     return;
 }
 
-void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float *v,
-        float *p,float *coeffu, float *coeffv, float *rhs_u, float *rhs_v)
+void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, double *u, double *v,
+        double *p,double *coeffu, double *coeffv, double *rhs_u, double *rhs_v)
 {
     /*
      *  Coeff Matrix Indexes:
@@ -756,16 +756,16 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
      * */
 
     // zero coefficient matrices to make sure we are starting fresh
-    memset(coeffu, 0, sizeof(float) * 5 * mesh->nElements);
-    memset(coeffv, 0, sizeof(float) * 5 * mesh->nElements);
+    memset(coeffu, 0, sizeof(double) * 5 * mesh->nElements);
+    memset(coeffv, 0, sizeof(double) * 5 * mesh->nElements);
 
-    memset(rhs_u, 0, sizeof(float) * mesh->nElements);
-    memset(rhs_v, 0, sizeof(float) * mesh->nElements);
+    memset(rhs_u, 0, sizeof(double) * mesh->nElements);
+    memset(rhs_v, 0, sizeof(double) * mesh->nElements);
 
     int row, col;
-    float fw, fe, fs, fn, dw, de, ds,dn;
-    float aw, ae, as, an, ap;
-    float deltaF;
+    double fw, fe, fs, fn, dw, de, ds,dn;
+    double aw, ae, as, an, ap;
+    double deltaF;
     for (int index = 0; index < mesh->nElements; index++)
     {
         row = index / mesh->nX;
@@ -883,16 +883,16 @@ void DiscretizeVelocity(meshInfo *mesh, matProp_Simple *matInfo, float *u, float
 }
 
 
-void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, float *u, float *v, float *CoeffU, float *CoeffV, float *P, float *CoeffP, float *RHS_P)
+void PressureCorrectionEquations(meshInfo *mesh, matProp_Simple *matInfo, double *u, double *v, double *CoeffU, double *CoeffV, double *P, double *CoeffP, double *RHS_P)
 {
     // set things to zero to start fresh
-    memset(CoeffP, 0, sizeof(float) * 5 * mesh->nElements);
-    memset(RHS_P, 0, sizeof(float) * mesh->nElements);
+    memset(CoeffP, 0, sizeof(double) * 5 * mesh->nElements);
+    memset(RHS_P, 0, sizeof(double) * mesh->nElements);
     int row, col;
 
-    float dp_u, de_u, dw_u, dp_v, dn_v, ds_v;
-    float aE, aW, aP, aS, aN, bP;
-    float ue, uw, vs, vn;
+    double dp_u, de_u, dw_u, dp_v, dn_v, ds_v;
+    double aE, aW, aP, aS, aN, bP;
+    double ue, uw, vs, vn;
     for(int i = 0; i < mesh->nElements; i++)
     {
         row = i / mesh->nX;
@@ -1104,49 +1104,49 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
 
     // Step 1: Declare + Initialize pressure and velocity arrays
 
-    float *u = (float *)malloc(sizeof(float) * mesh->nElements);
-    float *v = (float *)malloc(sizeof(float) * mesh->nElements);
-    float *P = (float *)malloc(sizeof(float) * mesh->nElements);
+    double *u = (double *)malloc(sizeof(double) * mesh->nElements);
+    double *v = (double *)malloc(sizeof(double) * mesh->nElements);
+    double *P = (double *)malloc(sizeof(double) * mesh->nElements);
 
-    float *Pprime = (float *)malloc(sizeof(float) * mesh->nElements);
+    double *Pprime = (double *)malloc(sizeof(double) * mesh->nElements);
 
-    float *uc = (float *)malloc(sizeof(float) * mesh->nElements); 
-    float *vc = (float *)malloc(sizeof(float) * mesh->nElements);
-    float *Pc = (float *)malloc(sizeof(float) * mesh->nElements);
+    double *uc = (double *)malloc(sizeof(double) * mesh->nElements); 
+    double *vc = (double *)malloc(sizeof(double) * mesh->nElements);
+    double *Pc = (double *)malloc(sizeof(double) * mesh->nElements);
 
-    float *CoeffU = (float *)malloc(sizeof(float) * mesh->nElements * 5);
-    float *CoeffV = (float *)malloc(sizeof(float) * mesh->nElements * 5);
-    float *CoeffP = (float *)malloc(sizeof(float) * mesh->nElements * 5);
+    double *CoeffU = (double *)malloc(sizeof(double) * mesh->nElements * 5);
+    double *CoeffV = (double *)malloc(sizeof(double) * mesh->nElements * 5);
+    double *CoeffP = (double *)malloc(sizeof(double) * mesh->nElements * 5);
 
-    float *RHS_U = (float *)malloc(sizeof(float) * mesh->nElements);
-    float *RHS_V = (float *)malloc(sizeof(float) * mesh->nElements);
-    float *RHS_P = (float *)malloc(sizeof(float) * mesh->nElements);
+    double *RHS_U = (double *)malloc(sizeof(double) * mesh->nElements);
+    double *RHS_V = (double *)malloc(sizeof(double) * mesh->nElements);
+    double *RHS_P = (double *)malloc(sizeof(double) * mesh->nElements);
 
-    memset(u, 0, sizeof(float) * mesh->nElements);
-    memset(v, 0, sizeof(float) * mesh->nElements);
-    memset(P, 0, sizeof(float) * mesh->nElements);
+    memset(u, 0, sizeof(double) * mesh->nElements);
+    memset(v, 0, sizeof(double) * mesh->nElements);
+    memset(P, 0, sizeof(double) * mesh->nElements);
 
-    memset(P, 0, sizeof(float) * mesh->nElements);
-    memset(Pprime, 0, sizeof(float) * mesh->nElements);
+    memset(P, 0, sizeof(double) * mesh->nElements);
+    memset(Pprime, 0, sizeof(double) * mesh->nElements);
 
-    memset(uc, 0, sizeof(float) * mesh->nElements);
-    memset(vc, 0, sizeof(float) * mesh->nElements);
-    memset(Pc, 0, sizeof(float) * mesh->nElements);
+    memset(uc, 0, sizeof(double) * mesh->nElements);
+    memset(vc, 0, sizeof(double) * mesh->nElements);
+    memset(Pc, 0, sizeof(double) * mesh->nElements);
 
-    memset(CoeffU, 0, sizeof(float) * 5 * mesh->nElements);
-    memset(CoeffV, 0, sizeof(float) * 5 * mesh->nElements);
-    memset(CoeffP, 0, sizeof(float) * 5 * mesh->nElements);
+    memset(CoeffU, 0, sizeof(double) * 5 * mesh->nElements);
+    memset(CoeffV, 0, sizeof(double) * 5 * mesh->nElements);
+    memset(CoeffP, 0, sizeof(double) * 5 * mesh->nElements);
 
-    memset(RHS_U, 0, sizeof(float) * mesh->nElements);
-    memset(RHS_V, 0, sizeof(float) * mesh->nElements);
-    memset(RHS_P, 0, sizeof(float) * mesh->nElements);
+    memset(RHS_U, 0, sizeof(double) * mesh->nElements);
+    memset(RHS_V, 0, sizeof(double) * mesh->nElements);
+    memset(RHS_P, 0, sizeof(double) * mesh->nElements);
 
-    float convergence = 1.0;
+    double convergence = 1.0;
     long int iterations = 0;
 
     int row, col;
-    float alpha_u = 0.7;
-    float alpha_p = 0.3;
+    double alpha_u = 0.7;
+    double alpha_p = 0.3;
     double rU, rV, rM;
     // mesh->maxIter
     while(convergence > mesh->conv && iterations < mesh->maxIter)
@@ -1157,13 +1157,13 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
         rV = momentumResidual(mesh, matInfo, CoeffV, RHS_V, v);
         // debugDisc(mesh, CoeffU, RHS_U);
         // set velocities to zeros and solve
-        memcpy(uc, u, sizeof(float) * mesh->nElements);
-        memcpy(vc, v, sizeof(float) * mesh->nElements);
+        memcpy(uc, u, sizeof(double) * mesh->nElements);
+        memcpy(vc, v, sizeof(double) * mesh->nElements);
         // apply relaxation before solving
         for(int k = 0; k < mesh->nElements; k++)
         {
-            float aU = CoeffU[k*5 + 0];
-            float aV = CoeffV[k*5 + 0];
+            double aU = CoeffU[k*5 + 0];
+            double aV = CoeffV[k*5 + 0];
             CoeffU[k*5 + 0] = aU / alpha_u;
             CoeffV[k*5 + 0] = aV / alpha_u;
             RHS_U[k] += (1.0 - alpha_u)/alpha_u*u[k]*aU;
@@ -1173,7 +1173,7 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
         // implicit pressure correction
         PressureCorrectionEquations(mesh, matInfo, uc, vc, CoeffU, CoeffV, P, CoeffP, RHS_P);
         rM = massResidual(mesh, matInfo, RHS_P);
-        memset(Pprime, 0, sizeof(float) * mesh->nElements);
+        memset(Pprime, 0, sizeof(double) * mesh->nElements);
         SolveP(opts, mesh, Pprime, CoeffP, RHS_P);
         // debugDisc(mesh, CoeffP, RHS_P);
         // Correct U and P explicitly
@@ -1197,9 +1197,9 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
 
         // re-assign u and v and P
 
-        memcpy(uc, u, mesh->nElements * sizeof(float));
-        memcpy(vc, v, mesh->nElements * sizeof(float));
-        memcpy(P, Pc, mesh->nElements * sizeof(float));
+        memcpy(uc, u, mesh->nElements * sizeof(double));
+        memcpy(vc, v, mesh->nElements * sizeof(double));
+        memcpy(P, Pc, mesh->nElements * sizeof(double));
 
         // iter count and print
         iterations++;
