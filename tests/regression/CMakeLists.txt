@@ -1,5 +1,5 @@
 # Find all matching tests
-file(GLOB CASE_DIRS LIST_DIRECTORIES true ${CMAKE_CURRENT_SOURCE_DIR}/cases/*)
+file(GLOB CASE_DIRS LIST_DIRECTORIES true ${CMAKE_CURRENT_SOURCE_DIR}/*)
 
 foreach(dir ${CASE_DIRS})
     if(EXISTS ${dir}/expected.txt)
