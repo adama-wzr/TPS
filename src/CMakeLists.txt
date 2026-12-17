@@ -17,5 +17,6 @@ target_link_libraries(TPS-main
         core_lib
         utils_lib
         solvers_lib
+        io_lib
         models_lib
 )

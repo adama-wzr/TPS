@@ -28,6 +28,7 @@ add_subdirectory(tests/regression)
 
 add_subdirectory(lib/utils)
 add_subdirectory(lib/core)
+add_subdirectory(lib/io)
 add_subdirectory(lib/solvers)
 #add_subdirectory(lib/gui)
 add_subdirectory(lib/models)

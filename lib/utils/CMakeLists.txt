@@ -7,7 +7,9 @@ add_library(utils_lib STATIC)
 target_sources(utils_lib
     PRIVATE
         parseInput.cpp
+        utils.cpp
     PUBLIC
+        utils.hpp
         parseInput.hpp
 )
 
