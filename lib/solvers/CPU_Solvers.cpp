@@ -41,8 +41,13 @@ void pGS_2D(meshInfo *mesh, double *CoeffU, double *RHS_U, double *uc)
     return;
 }
 
-void SolveU(options *opts, meshInfo *mesh, double *uc, double *vc, double *coeffu, double *coeffv, double *RHS_U, double *RHS_V)
+void SolveU(options *opts, meshInfo *mesh, double *uc, double *vc, Disc2D *Au, Disc2D *Av)
 {
+    real *coeffu = Au->coeff;
+    real *RHS_U = Au->rhs;
+
+    real *coeffv = Av->coeff;
+    real *RHS_V = Av->rhs;
     // Strategy: solve U and then solve V
     //set num threads
     omp_set_num_threads(opts->numThreads);
@@ -120,8 +125,10 @@ void SolveU(options *opts, meshInfo *mesh, double *uc, double *vc, double *coeff
     return;
 }
 
-void SolveP(options *opts, meshInfo *mesh, double *P, double *coeffp, double *RHS_P)
+void SolveP(options *opts, meshInfo *mesh, double *P, Disc2D *Ap)
 {
+    real *coeffp = Ap->coeff;
+    real *RHS_P = Ap->rhs;
     // Solve P
     //set num threads
     omp_set_num_threads(opts->numThreads);

@@ -22,8 +22,6 @@ void fieldFree(Field *f)
     free(f->data);
     f->data = NULL;
 
-    free(f);
-
     return;
 }
 
@@ -57,4 +55,12 @@ Disc2D discCreate(const Grid2D *g)
     memset(m.rhs, 0, sizeof(real) * g->nElements);
 
     return m;
+}
+
+void discFree(Disc2D *m)
+{
+    free(m->coeff);
+    free(m->rhs);
+
+    return;
 }

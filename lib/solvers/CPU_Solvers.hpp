@@ -12,9 +12,9 @@
 
 void pGS_2D(meshInfo *mesh, double *CoeffU, double *RHS_U, double *uc);
 
-void SolveU(options *opts, meshInfo *mesh, double *uc, double *vc, double *coeffu, double *coeffv, double *RHS_U, double *RHS_V);
+void SolveU(options *opts, meshInfo *mesh, double *uc, double *vc, Disc2D *Au, Disc2D *Av);
 
-void SolveP(options *opts, meshInfo *mesh, double *P, double *coeffp, double *RHS_P);
+void SolveP(options *opts, meshInfo *mesh, double *P, Disc2D *Ap);
 
 
 #endif

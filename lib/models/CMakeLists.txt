@@ -20,6 +20,7 @@ target_link_libraries(models_lib
         solvers_lib
         io_lib
         utils_lib
+        core_lib
 )
 
 target_include_directories(models_lib PUBLIC "../core/")
