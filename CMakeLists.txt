@@ -23,14 +23,15 @@ if(TPS_SANITIZE)
 endif()
 
 enable_testing()
+
 add_subdirectory(tests/regression)
 
 add_subdirectory(lib/utils)
 add_subdirectory(lib/core)
+add_subdirectory(lib/solvers)
 #add_subdirectory(lib/gui)
 add_subdirectory(lib/models)
 
-#add_subdirectory(lib/solvers)
 add_subdirectory(src)
 
 # targets (executables/libraries)

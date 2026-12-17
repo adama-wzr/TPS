@@ -2,6 +2,7 @@
 #define _LID
 
 #include "ImportAll_core.h"
+#include "Include_Solvers.hpp"
 #include <stdio.h>
 #include <iostream>
 #include <fstream>
