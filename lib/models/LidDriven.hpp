@@ -2,6 +2,9 @@
 #define _LID
 
 #include "ImportAll_core.h"
+#include "Include_Solvers.hpp"
+#include "utils.hpp"
+#include "OutputFields.hpp"
 #include <stdio.h>
 #include <iostream>
 #include <fstream>

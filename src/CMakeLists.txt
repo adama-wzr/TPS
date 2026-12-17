@@ -15,6 +15,8 @@ add_executable(TPS-main
 target_link_libraries(TPS-main
     PUBLIC
         core_lib
-        models_lib
         utils_lib
+        solvers_lib
+        io_lib
+        models_lib
 )
