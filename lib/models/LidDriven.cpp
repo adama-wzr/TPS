@@ -196,22 +196,6 @@ int checkLid(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
  *
  * */
 
-// void GridInit(Grid2D *g, meshInfo *mesh)
-// {
-//     // temp function, I will just rename mesh later
-//     g->dx = mesh->dx;
-//     g->dy = mesh->dy;
-//     g->nX = mesh->nX;
-//     g->nY = mesh->nY;
-//
-//     g->Lx = g->nX * g->dx;
-//     g->Ly = g->nY * g->dy;
-//
-//     g->nElements = mesh->nElements;
-//
-//     return;
-// }
-
 int loadGhia(const std::filesystem::path &dir, int Re, int nPts, double *y, double *u, double *x, double *v)
 {
     if(readGhiaTable(dir / "ghia_Table_u.csv", Re, nPts, y, u) == 1)
@@ -409,6 +393,71 @@ double massResidual(Grid2D *g, matProp_Simple *matInfo, double *RHS_P)
 /*
  *
  *
+ *      Face Gradients
+ *
+ *
+ * */
+
+void PressureGradients2D(const Grid2D *g, const real *P, real *gx, real *gy)
+{
+    // strategy: if nb doesn't exist, apply current idx to neighbor
+    // This strategy has deep implications to the solution: it assumes
+    // no pressure gradient at the wall cell, which might not physically
+    // always hold true.
+
+#pragma omp parallel for
+    for(int row = 0; row < g->nY; row++)
+    {
+        int rN = (row > 0) ? row - 1 : row;
+        int rS = (row < g->nY - 1) ? row + 1 : row;
+
+        for(int col = 0; col < g->nX; col++)
+        {
+            int cW = (col > 0) ? col - 1 : col;
+            int cE = (col < g->nX - 1) ? col + 1 : col;
+            long i = gridIdx(g, col, row);
+            gx[i] = P[gridIdx(g, cW, row)] - P[gridIdx(g, cE, row)];
+            gy[i] = P[gridIdx(g, col, rS)] - P[gridIdx(g, col, rN)];
+        }
+    }
+    return;
+}
+
+void ComputeConvectiveFlux2D(const Grid2D *g, const matProp_Simple *matPrp, const real *u, const real *v, FaceData2D *f)
+{
+
+#pragma omp parallel for
+    for(int row = 0; row < g->nY; row++)
+    {
+        for(int col = 1; col < g->nX; col++)
+        {
+            // interior vertical faces only
+            long A = gridIdx(g, col-1, row);
+            long B = gridIdx(g, col, row);
+
+            f->Cx[faceW(g, col, row)] = matPrp->density * 0.5 * (u[A] - u[B]) * g->dy;
+
+        }
+    }
+
+#pragma omp parallel for
+    for(int row = 1; row < g->nY; row++)
+    {
+        for(int col = 0; col < g->nX-1; col++)
+        {
+            long A = gridIdx(g, col, row);
+            long B = gridIdx(g, col, row - 1);
+            f->Cy[faceN(g, col, row)] = matPrp->density * 0.5 * (v[A] - v[B]) * g->dx;
+        }
+    }
+
+    return;
+}
+
+
+/*
+ *
+ *
  *  Discretizations
  *
  *
@@ -456,7 +505,7 @@ void correctUV(Grid2D *mesh, matProp_Simple *matInfo, double *uc, double *u, dou
 }
 
 void DiscretizeVelocity(const Grid2D *g, matProp_Simple *matInfo, double *u, double *v,
-        double *p, Disc2D *Au, Disc2D *Av)
+        double *p, Disc2D *Au, Disc2D *Av, const FaceData2D *F, const real *gx, const real *gy)
 {
     /*
      *  Coeff Matrix Indexes:
@@ -499,7 +548,6 @@ void DiscretizeVelocity(const Grid2D *g, matProp_Simple *matInfo, double *u, dou
             // East Exists
             fe = matInfo->density * (u[index] + u[index + 1])/2.0 * g->dy; 
             de = matInfo->viscosity * g->dy/g->dx;
-            rhs_u[index] += (p[index] - p[index + 1]) * g->dy/2.0;
         }
         else if (col == g->nX - 1)
         {
@@ -509,7 +557,6 @@ void DiscretizeVelocity(const Grid2D *g, matProp_Simple *matInfo, double *u, dou
             // East wall
             fe = 0;
             de = matInfo->viscosity * (2*g->dy)/g->dx;
-            rhs_u[index] += (p[index - 1] - p[index]) * g->dy/2.0;
         }
         else
         {
@@ -519,7 +566,6 @@ void DiscretizeVelocity(const Grid2D *g, matProp_Simple *matInfo, double *u, dou
             // East Exists
             fe = matInfo->density * (u[index] + u[index + 1])/2.0 * g->dy; 
             de = matInfo->viscosity * g->dy/g->dx;
-            rhs_u[index] += (p[index - 1] - p[index + 1]) * g->dy/2.0;
         }
 
         // get north-south coefficients
@@ -533,7 +579,6 @@ void DiscretizeVelocity(const Grid2D *g, matProp_Simple *matInfo, double *u, dou
             ds = matInfo->viscosity * g->dx/g->dy;
             // Add lid velocity contribution
             rhs_u[index] += matInfo->U_wall * matInfo->viscosity * g->dx * 2/g->dy;
-            rhs_v[index] += (p[index + g->nX] - p[index]) * g->dx/2.0;
         }
         else if(row == g->nY - 1)
         {
@@ -543,7 +588,6 @@ void DiscretizeVelocity(const Grid2D *g, matProp_Simple *matInfo, double *u, dou
             // no South
             fs = 0;
             ds = matInfo->viscosity * 2 * g->dx/g->dy;
-            rhs_v[index] += (p[index] - p[index - g->nX]) * g->dx/2.0;
         }
         else
         {
@@ -553,8 +597,15 @@ void DiscretizeVelocity(const Grid2D *g, matProp_Simple *matInfo, double *u, dou
             // South
             fs = matInfo->density * (v[index] + v[index + g->nX])/2.0 * g->dx;
             ds = matInfo->viscosity * g->dx/g->dy;
-            rhs_v[index] += (p[index + g->nX] - p[index - g->nX]) * g->dx/2.0;
         }
+
+        // convective fluxes and pressure gradients
+        fw = F->Cx[faceW(g, col, row)];
+        fe = F->Cx[faceE(g, col, row)];
+        fn = F->Cy[faceN(g, col, row)];
+        fs = F->Cy[faceS(g, col, row)];
+        rhs_u[index] += gx[index] * g->dy / 2.0;
+        rhs_v[index] += gy[index] * g->dx / 2.0;
 
         // coefficient calculation for disc. matrix
         ae = findMaxHyb(-fe, de - fe/2);
@@ -845,7 +896,18 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
     Disc2D Au = discCreate(&g);
     Disc2D Av = discCreate(&g);
     Disc2D Ap = discCreate(&g);
- 
+
+    FaceData2D FD = faceCreate(&g);
+
+    // field data for face gradients
+
+    Field fgx = fieldCreate(g.nElements, "gx");     // dP/dx
+    Field fgy = fieldCreate(g.nElements, "gy");     // dP/dy
+    Field fgxp = fieldCreate(g.nElements, "gxp");   // dP'/dx
+    Field fgyp = fieldCreate(g.nElements, "gyp");   // dP'/dy
+    Field fdU = fieldCreate(g.nElements, "dU");     // dU/dx
+    Field fdV = fieldCreate(g.nElements, "dV");     // dV/dy
+
     // temp - the following will be deleted soon
     real *u = fu.data;
     real *v = fv.data;
@@ -866,8 +928,10 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
     // mesh->maxIter
     while(convergence > mesh->conv && iterations < mesh->maxIter)
     {
+        PressureGradients2D(&g, P, fgx.data, fgy.data);
+        ComputeConvectiveFlux2D(&g, matInfo, u, v, &FD);
         // semi-implicitly update the velocities
-        DiscretizeVelocity(&g, matInfo, u, v, P, &Au, &Av);
+        DiscretizeVelocity(&g, matInfo, u, v, P, &Au, &Av, &FD, fgx.data, fgy.data);
         rU = momentumResidual(mesh, matInfo, &Au, u);
         rV = momentumResidual(mesh, matInfo, &Av, v);
         // debugDisc(mesh, CoeffU, RHS_U);
@@ -946,6 +1010,15 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
     discFree(&Au);
     discFree(&Av);
     discFree(&Ap);
+
+    fieldFree(&fgx);
+    fieldFree(&fgy);
+    fieldFree(&fgxp);
+    fieldFree(&fgyp);
+    fieldFree(&fdU);
+    fieldFree(&fdV);
+
+    faceFree(&FD);
 
     return 0;
 }

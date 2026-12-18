@@ -71,8 +71,8 @@ void discFree(Disc2D *m)
 void discZero(Disc2D *m, const Grid2D *g)
 {
     // memset 
-    memset(m.coeff, 0, sizeof(real) * g->nElements * 5);
-    memset(m.rhs, 0, sizeof(real) * g->nElements);
+    memset(m->coeff, 0, sizeof(real) * g->nElements * 5);
+    memset(m->rhs, 0, sizeof(real) * g->nElements);
 
     return;
 }
@@ -90,6 +90,47 @@ void GridInit(Grid2D *g, meshInfo *mesh)
     g->Ly = g->nY * g->dy;
 
     g->nElements = mesh->nElements;
+
+    return;
+}
+
+
+FaceData2D faceCreate(const Grid2D *g)
+{
+    FaceData2D f;
+
+    long nxf = (long)(g->nX + 1) * g->nY;    // vertical faces
+    long nyf = (long)g->nX * (g->nY + 1);    // horizontal faces
+
+    f.Cx = (real *)malloc(sizeof(real) * nxf);
+    f.Fx = (real *)malloc(sizeof(real) * nxf);
+    f.Dx = (real *)malloc(sizeof(real) * nxf);
+
+    f.Cy = (real *)malloc(sizeof(real) * nyf);
+    f.Fy = (real *)malloc(sizeof(real) * nyf);
+    f.Dy = (real *)malloc(sizeof(real) * nyf);
+
+    memset(f.Cx, 0, sizeof(real) * nxf);
+    memset(f.Fx, 0, sizeof(real) * nxf);
+    memset(f.Dx, 0, sizeof(real) * nxf);
+
+    memset(f.Cy, 0, sizeof(real) * nyf);
+    memset(f.Fy, 0, sizeof(real) * nyf);
+    memset(f.Dy, 0, sizeof(real) * nyf);
+
+    return f;
+}
+
+void faceFree(FaceData2D *f)
+{
+    free(f->Cx);
+    free(f->Fx);
+    free(f->Dx);
+    free(f->Cy); 
+    free(f->Fy); 
+    free(f->Dy);
+
+    f->Cx = f->Fx = f->Dx = f->Cy = f->Fy = f->Dy = NULL;
 
     return;
 }

@@ -75,6 +75,13 @@ typedef struct
     real *rhs;
 } Disc2D;
 
+typedef struct
+{
+    real *Cx, *Cy;  // convective mass flux
+    real *Fx, *Fy;  // Rhie and Chow mass flux
+    real *Dx, *Dy;  // pressure-correction coefficients
+}FaceData2D;
+
 
 // Function headers for memory-related tasks
 
@@ -94,13 +101,27 @@ void discZero(Disc2D *m);
 
 void GridInit(Grid2D *g, meshInfo *mesh);
 
-// Grid-related
+FaceData2D faceCreate(const Grid2D *g);
+
+void faceFree(FaceData2D *f);
+
+// Grid-related inlines
 
 static inline long gridIdx(const Grid2D *g, int col, int row){return (long)row*g->nX + col;}
 
 static inline real gridX(const Grid2D *g, int col){return (col+0.5)*g->dx;}
 
 static inline real gridY(const Grid2D *g, int row){return g->Ly - (row + 0.5)*g->dy;}
+
+// Face-related inlines
+
+static inline long faceW(const Grid2D *g, int col, int row){return (long)row*(g->nX+1) + col;}
+
+static inline long faceE(const Grid2D *g, int col, int row){return (long)row*(g->nX+1) + col + 1;}
+
+static inline long faceN(const Grid2D *g, int col, int row){return (long)row*g->nX + col;}
+
+static inline long faceS(const Grid2D *g, int col, int row){return (long)(row+1)*g->nX + col;}
 
 
 // Create list of models
