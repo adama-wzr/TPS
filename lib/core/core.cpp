@@ -28,7 +28,7 @@ void fieldFree(Field *f)
 
 void fieldZero(Field *f)
 {
-    memset(f, 0, sizeof(real) * f->n);
+    memset(f->data, 0, sizeof(real) * f->n);
 
     return;
 }
@@ -36,7 +36,7 @@ void fieldZero(Field *f)
 
 void fieldCopy(Field *dst, const Field *src)
 {
-    memcpy(dst, src, sizeof(real) * src->n);
+    memcpy(dst->data, src->data, sizeof(real) * src->n);
 
     return;
 }
@@ -60,7 +60,36 @@ Disc2D discCreate(const Grid2D *g)
 void discFree(Disc2D *m)
 {
     free(m->coeff);
+    m->coeff = NULL;
+
     free(m->rhs);
+    m->rhs = NULL;
+
+    return;
+}
+
+void discZero(Disc2D *m, const Grid2D *g)
+{
+    // memset 
+    memset(m.coeff, 0, sizeof(real) * g->nElements * 5);
+    memset(m.rhs, 0, sizeof(real) * g->nElements);
+
+    return;
+}
+
+
+void GridInit(Grid2D *g, meshInfo *mesh)
+{
+    // temp function, I will just rename mesh later
+    g->dx = mesh->dx;
+    g->dy = mesh->dy;
+    g->nX = mesh->nX;
+    g->nY = mesh->nY;
+
+    g->Lx = g->nX * g->dx;
+    g->Ly = g->nY * g->dy;
+
+    g->nElements = mesh->nElements;
 
     return;
 }

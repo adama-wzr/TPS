@@ -196,21 +196,21 @@ int checkLid(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
  *
  * */
 
-void GridInit(Grid2D *g, meshInfo *mesh)
-{
-    // temp function, I will just rename mesh later
-    g->dx = mesh->dx;
-    g->dy = mesh->dy;
-    g->nX = mesh->nX;
-    g->nY = mesh->nY;
-
-    g->Lx = g->nX * g->dx;
-    g->Ly = g->nY * g->dy;
-
-    g->nElements = mesh->nElements;
-
-    return;
-}
+// void GridInit(Grid2D *g, meshInfo *mesh)
+// {
+//     // temp function, I will just rename mesh later
+//     g->dx = mesh->dx;
+//     g->dy = mesh->dy;
+//     g->nX = mesh->nX;
+//     g->nY = mesh->nY;
+//
+//     g->Lx = g->nX * g->dx;
+//     g->Ly = g->nY * g->dy;
+//
+//     g->nElements = mesh->nElements;
+//
+//     return;
+// }
 
 int loadGhia(const std::filesystem::path &dir, int Re, int nPts, double *y, double *u, double *x, double *v)
 {

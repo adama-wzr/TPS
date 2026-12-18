@@ -21,7 +21,8 @@ int main (int argc, char *argv[]) {
 
     ModelCalls[opts.modelType](&opts);
 
-
+    // temp sanitize
+    free(opts.outputFilename);
 
     return 0;
 }

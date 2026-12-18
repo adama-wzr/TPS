@@ -15,3 +15,14 @@ jobs:
         run: cmake --build build -j
       - name: Run regression tests
         run: cd build && ctest --output-on-failure
+
+  sanitize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure (ASan + UBSan)
+        run: cmake -B build-asan -DCMAKE_BUILD_TYPE=RelWithDebInfo -DTPS_SANITIZE=ON
+      - name: Build
+        run: cmake --build build-asan -j
+      - name: Run one small case under the sanitizers
+        run: cd build-asan && ctest --output-on-failure -R '^lid_Re100_16x24$'

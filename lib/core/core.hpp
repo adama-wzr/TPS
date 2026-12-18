@@ -92,6 +92,8 @@ void discFree(Disc2D *m);
 
 void discZero(Disc2D *m);
 
+void GridInit(Grid2D *g, meshInfo *mesh);
+
 // Grid-related
 
 static inline long gridIdx(const Grid2D *g, int col, int row){return (long)row*g->nX + col;}
