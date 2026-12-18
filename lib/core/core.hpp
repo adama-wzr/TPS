@@ -97,7 +97,7 @@ Disc2D discCreate(const Grid2D *g);
 
 void discFree(Disc2D *m);
 
-void discZero(Disc2D *m);
+void discZero(Disc2D *m, const Grid2D *g);
 
 void GridInit(Grid2D *g, meshInfo *mesh);
 

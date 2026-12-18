@@ -435,7 +435,7 @@ void ComputeConvectiveFlux2D(const Grid2D *g, const matProp_Simple *matPrp, cons
             long A = gridIdx(g, col-1, row);
             long B = gridIdx(g, col, row);
 
-            f->Cx[faceW(g, col, row)] = matPrp->density * 0.5 * (u[A] - u[B]) * g->dy;
+            f->Cx[faceW(g, col, row)] = matPrp->density * 0.5 * (u[A] + u[B]) * g->dy;
 
         }
     }
@@ -443,11 +443,11 @@ void ComputeConvectiveFlux2D(const Grid2D *g, const matProp_Simple *matPrp, cons
 #pragma omp parallel for
     for(int row = 1; row < g->nY; row++)
     {
-        for(int col = 0; col < g->nX-1; col++)
+        for(int col = 0; col < g->nX; col++)
         {
             long A = gridIdx(g, col, row);
             long B = gridIdx(g, col, row - 1);
-            f->Cy[faceN(g, col, row)] = matPrp->density * 0.5 * (v[A] - v[B]) * g->dx;
+            f->Cy[faceN(g, col, row)] = matPrp->density * 0.5 * (v[A] + v[B]) * g->dx;
         }
     }
 
@@ -905,8 +905,8 @@ int LidDriven2D(options *opts, matProp_Simple *matInfo, meshInfo *mesh)
     Field fgy = fieldCreate(g.nElements, "gy");     // dP/dy
     Field fgxp = fieldCreate(g.nElements, "gxp");   // dP'/dx
     Field fgyp = fieldCreate(g.nElements, "gyp");   // dP'/dy
-    Field fdU = fieldCreate(g.nElements, "dU");     // dU/dx
-    Field fdV = fieldCreate(g.nElements, "dV");     // dV/dy
+    Field fdU = fieldCreate(g.nElements, "dU");     // dy/ap_u
+    Field fdV = fieldCreate(g.nElements, "dV");     // dx/ap_v
 
     // temp - the following will be deleted soon
     real *u = fu.data;
